@@ -1,6 +1,7 @@
 import { novoId } from './dsp';
 import { detectarNotasYin, type NotaSeg } from './yin';
-import type { RawNote } from '../midi/types';
+import type { DrumHit, RawNote } from '../midi/types';
+import type { Ataque } from './onsets';
 
 export type Detector = 'auto' | 'ia' | 'yin';
 
@@ -42,4 +43,9 @@ export function paraBatidas(notas: NotaSeg[], bpm: number, offsetSeg = 0): RawNo
     dur: (n.fim - n.inicio) * k,
     rms: n.rms,
   }));
+}
+
+export function ataquesParaBatidas(ataques: Ataque[], bpm: number, offsetSeg = 0): DrumHit[] {
+  const k = bpm / 60;
+  return ataques.map((a) => ({ id: novoId('h'), kind: a.kind, start: Math.max(0, (a.t - offsetSeg) * k), dur: 0.25, rms: a.rms }));
 }

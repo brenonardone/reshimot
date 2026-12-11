@@ -1,6 +1,6 @@
 import { mediana, prng } from '../audio/dsp';
 import { ajustarAEscala, GRADES } from './theory';
-import type { MidiNote, Profile, RawNote, RenderSettings } from './types';
+import type { DrumHit, MidiNote, Profile, RawNote, RenderSettings } from './types';
 
 /** Converte ms em batidas no andamento dado. */
 export const msParaBatidas = (ms: number, bpm: number) => (ms / 1000) * (bpm / 60);
@@ -176,6 +176,28 @@ export function renderizar(notes: RawNote[], prof: Profile, s: RenderSettings, o
   }));
   if (!opts.semGroove) {
     out = swingNotas(out, s.swing, s.swingGrade);
+    out = humanizar(out, s.humanizar.tempoMs, s.humanizar.velocity, s.humanizar.seed, s.bpm);
+  }
+  return out.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+}
+
+/** Bateria: ataques → notas GM no canal 10 (bumbo 36, caixa 38, chimbal 42). Sem altura. */
+export function renderizarBateria(hits: DrumHit[], prof: Profile, s: RenderSettings, opts: RenderOpts = {}): MidiNote[] {
+  const mapa = prof.mapaBateria ?? { kick: 36, snare: 38, hat: 42 };
+  const rmsMax = Math.max(1e-9, ...hits.map((h) => h.rms));
+  let out: MidiNote[] = hits.map((h) => ({ id: h.id, pitch: mapa[h.kind], start: h.start, dur: 0.25, velocity: velocityDoRms(h.rms, rmsMax) }));
+  const g = GRADES[s.grade].batidas;
+  if (g > 0 && s.forca > 0) out = out.map((n) => ({ ...n, start: Math.max(0, n.start + (Math.round(n.start / g) * g - n.start) * s.forca) }));
+  // mesma peça duas vezes no mesmo lugar (após quantizar): fica a mais forte
+  const vistos = new Map<string, MidiNote>();
+  for (const n of out) {
+    const k = `${n.pitch}@${n.start.toFixed(3)}`;
+    const v = vistos.get(k);
+    if (!v || v.velocity < n.velocity) vistos.set(k, n);
+  }
+  out = aplicarExpressao([...vistos.values()], s.expressao).map((n) => ({ ...n, velocity: clampVel(n.velocity + prof.velocityExtra) }));
+  if (!opts.semGroove) {
+    out = swingNotas(out, s.swing, s.swingGrade).map((n) => ({ ...n, dur: 0.25 }));
     out = humanizar(out, s.humanizar.tempoMs, s.humanizar.velocity, s.humanizar.seed, s.bpm);
   }
   return out.sort((a, b) => a.start - b.start || a.pitch - b.pitch);

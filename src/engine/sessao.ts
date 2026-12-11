@@ -1,6 +1,7 @@
 import * as Tone from 'tone';
 import { gravador, ErroMicrofone } from '../audio/recorder';
-import { detectarMelodia, paraBatidas } from '../audio/detect';
+import { ataquesParaBatidas, detectarMelodia, paraBatidas } from '../audio/detect';
+import { detectarAtaques } from '../audio/onsets';
 import { novoId } from '../audio/dsp';
 import { guardarAudio } from '../store/audios';
 import { get, set, setProjeto } from '../store/store';
@@ -120,23 +121,31 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
     return;
   }
   const { ajustes: aj, projeto: p } = get();
-  const det = await detectarMelodia(audio, sr, aj.detector, (x) => set({ progresso: x }));
+  const antiga = s.substituir ? p.camadas.find((c) => c.id === s.substituir) : undefined;
+  const instrumento = antiga?.instrumento ?? aj.instrumento;
+  const ehBateria = !!perfil(instrumento).bateria;
+  // detecta as duas coisas: assim dá para trocar entre bateria e instrumentos melódicos depois
+  const ataques = detectarAtaques(audio, sr);
+  const det = await detectarMelodia(audio, sr, ehBateria ? 'yin' : aj.detector, (x) => set({ progresso: x }));
   const notas = paraBatidas(det.notas, p.bpm, 0);
-  if (!notas.length) {
-    set({ erro: 'Não ouvi nenhuma nota. Cante mais perto do microfone, com sílabas claras ("la la la").' });
+  const hits = ataquesParaBatidas(ataques, p.bpm, 0);
+  if (ehBateria ? !hits.length : !notas.length) {
+    set({
+      erro: ehBateria
+        ? 'Não ouvi nenhum ataque. Faça o beatbox mais perto do microfone ("tum", "pá", "tss").'
+        : 'Não ouvi nenhuma nota. Cante mais perto do microfone, com sílabas claras ("la la la").',
+    });
     if (s.substituir) restaurarMudo(s.substituir);
     return;
   }
   const audioId = novoId('a');
   guardarAudio(audioId, audio, sr);
-  const antiga = s.substituir ? p.camadas.find((c) => c.id === s.substituir) : undefined;
-  const instrumento = antiga?.instrumento ?? aj.instrumento;
   const camada: Camada = {
     id: antiga?.id ?? novoId('c'),
     nome: antiga?.nome ?? `${perfil(instrumento).nome} ${p.camadas.length + 1}`,
     instrumento,
     notas,
-    hits: [],
+    hits,
     volume: antiga?.volume ?? 0,
     mudo: false,
     solo: antiga?.solo ?? false,
@@ -148,7 +157,7 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
   const camadas = antiga ? p.camadas.map((c) => (c.id === antiga.id ? camada : c)) : [...p.camadas, camada];
   let compassos = p.compassos;
   if (!s.fixo) {
-    const fim = Math.max(...notas.map((n) => n.start + n.dur));
+    const fim = Math.max(...(ehBateria ? hits : notas).map((n) => n.start + n.dur));
     compassos = Math.max(1, Math.min(64, Math.ceil(fim / p.compasso - 0.02)));
   }
   setProjeto({ camadas, compassos, nome: p.nome || nomeAutomatico() });
