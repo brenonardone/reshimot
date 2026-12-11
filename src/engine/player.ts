@@ -100,7 +100,10 @@ function sincronizarCamadas(p: Projeto) {
       v.voz = undefined;
     }
     if (audio && c.audioId && !v.voz) {
-      const buf = Tone.ToneAudioBuffer.fromArray(audio.samples);
+      // respeita a taxa do áudio (o salvo no banco é 22 050 Hz)
+      const ab = (Tone.getContext().rawContext as unknown as BaseAudioContext).createBuffer(1, audio.samples.length, audio.sampleRate);
+      ab.copyToChannel(audio.samples as Float32Array<ArrayBuffer>, 0);
+      const buf = new Tone.ToneAudioBuffer(ab);
       const player = new Tone.Player(buf).connect(v.canal);
       player.sync().start(0);
       v.voz = { audioId: c.audioId, player };

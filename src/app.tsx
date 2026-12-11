@@ -3,6 +3,9 @@ import * as Tone from 'tone';
 import { gravar } from './engine/sessao';
 import { get, set, setAjustes, useEstado } from './store/store';
 import { Estudio, atalhoGravar } from './ui/Estudio';
+import { Biblioteca } from './ui/Biblioteca';
+import { Ajustes } from './ui/Ajustes';
+import type { Tela } from './store/store';
 import { ModalLatencia } from './ui/Loop';
 
 function Avisos() {
@@ -84,10 +87,38 @@ function AtalhoGravar() {
   );
 }
 
+const NAV: [Tela, string, string][] = [
+  ['estudio', '🎙️', 'Estúdio'],
+  ['biblioteca', '📚', 'Biblioteca'],
+  ['ajustes', '⚙️', 'Ajustes'],
+];
+
+function Navegacao() {
+  const tela = useEstado((e) => e.tela);
+  const fase = useEstado((e) => e.fase);
+  return (
+    <nav class="nav">
+      {NAV.map(([id, ic, nome]) => (
+        <button class={tela === id ? 'on' : ''} disabled={fase !== 'pronto' && id !== 'estudio'} aria-current={tela === id ? 'page' : undefined} onClick={() => set({ tela: id })}>
+          <span>{ic}</span>
+          {nome}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export function App() {
+  const tela = useEstado((e) => e.tela);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('tela') === 'biblioteca') set({ tela: 'biblioteca' });
+  }, []);
   return (
     <>
-      <Estudio />
+      {tela === 'estudio' && <Estudio />}
+      {tela === 'biblioteca' && <Biblioteca />}
+      {tela === 'ajustes' && <Ajustes />}
+      <Navegacao />
       <Avisos />
       <Modais />
       <AtalhoGravar />

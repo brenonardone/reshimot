@@ -1,7 +1,8 @@
 import { ESCALAS, NOMES_NOTAS } from '../midi/theory';
 import { parar, tocar } from '../engine/player';
-import { novoProjeto } from '../store/model';
-import { get, set, setAjustes, setProjeto, store, useEstado } from '../store/store';
+import { set, setAjustes, setProjeto, useEstado } from '../store/store';
+import { compartilhar, novaIdeia, salvar } from './projeto-acoes';
+import { TagsProjeto } from './Tags';
 import { Instrumentos, VariosInstrumentos } from './Instrumentos';
 import { ListaCamadas } from './Camadas';
 import { ControleLoop } from './Loop';
@@ -36,12 +37,6 @@ function Paineis() {
       {aba === 'dinamica' && <PainelDinamica />}
     </>
   );
-}
-
-export function novaIdeia() {
-  parar();
-  const p = get().projeto;
-  store.setState({ projeto: novoProjeto({ bpm: p.bpm, key: p.key, scale: p.scale, compassos: p.compassos, travarLoop: p.travarLoop }), camadaSel: null, sujo: false });
 }
 
 function TomEscala() {
@@ -82,22 +77,33 @@ function Metronomo() {
   );
 }
 
-function Resultado() {
+function Acoes() {
   const tocando = useEstado((e) => e.tocando);
   const fase = useEstado((e) => e.fase);
+  const salvo = useEstado((e) => e.salvo);
+  return (
+    <div class="acoes acoes-principais">
+      <button class="acao grande" disabled={fase !== 'pronto'} onClick={() => (tocando ? parar() : tocar())}>
+        {tocando ? '■ Parar' : '▶ Tocar'}
+      </button>
+      <button class="acao grande destaque" onClick={baixarMidi}>
+        ⬇ Baixar .mid
+      </button>
+      <button class="acao grande" onClick={compartilhar} aria-label="Compartilhar">
+        ↗
+      </button>
+      <button class={`acao grande ${salvo ? 'on' : ''}`} onClick={() => salvar()} aria-label={salvo ? 'Salvo' : 'Salvar'}>
+        {salvo ? '✓' : '💾'}
+      </button>
+    </div>
+  );
+}
+
+function Edicao() {
   const [varios, setVarios] = useState(false);
   return (
     <section class="resultado">
-      <PianoRoll />
       <ListaCamadas />
-      <div class="acoes">
-        <button class="acao grande" disabled={fase !== 'pronto'} onClick={() => (tocando ? parar() : tocar())}>
-          {tocando ? '■ Parar' : '▶ Tocar'}
-        </button>
-        <button class="acao grande destaque" onClick={baixarMidi}>
-          ⬇ Baixar .mid
-        </button>
-      </div>
       <button class="acao" onClick={() => setVarios(true)}>
         🎼 Gerar em vários instrumentos
       </button>
@@ -113,22 +119,41 @@ export function Estudio() {
   return (
     <main class="estudio">
       <header class="topo">
-        <h1>{temCamadas ? nome : 'Solfejo'}</h1>
+        {temCamadas ? (
+          <button
+            class="titulo"
+            onClick={() => {
+              const n = prompt('Nome da ideia', nome)?.trim();
+              if (n) setProjeto({ nome: n });
+            }}
+          >
+            <h1>{nome} ✎</h1>
+          </button>
+        ) : (
+          <h1>Solfejo</h1>
+        )}
         {temCamadas && (
           <button class="link" onClick={novaIdeia}>
             + Nova ideia
           </button>
         )}
       </header>
+      {temCamadas && <TagsProjeto />}
       <ControleBpm />
-      <Metronomo />
-      <ControleLoop />
-      {temCamadas && <Resultado />}
+      {temCamadas && (
+        <>
+          <PianoRoll />
+          <Acoes />
+        </>
+      )}
       <div class="centro">
         <BotaoGravar pequeno={temCamadas} />
       </div>
       <Instrumentos />
+      <Metronomo />
+      <ControleLoop />
       <TomEscala />
+      {temCamadas && <Edicao />}
     </main>
   );
 }

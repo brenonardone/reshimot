@@ -1,0 +1,32 @@
+// Salvar → recarregar a página → abrir da biblioteca (com áudio original) → favoritar/tag.
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const wav = path.resolve(__dirname, '../../amostras/01-escala-do-maior.wav');
+  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav] });
+  const c = await b.newContext({ permissions: ['microphone'], viewport: { width: 390, height: 844 } });
+  const p = await c.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  p.on('dialog', (d) => d.accept());
+  await p.addInitScript(() => localStorage.setItem('solfejo:ajustes', JSON.stringify({ detector: 'yin' })));
+  await p.goto(process.env.URL_APP || 'http://localhost:4173/');
+  await p.getByRole('button', { name: 'Gravar', exact: true }).click();
+  await p.waitForTimeout(5500);
+  await p.getByRole('button', { name: 'Parar gravação' }).click();
+  await p.getByRole('button', { name: /Baixar/ }).waitFor();
+  await p.getByRole('button', { name: '#riff' }).click();
+  await p.getByRole('button', { name: 'Salvar' }).click();
+  await p.getByRole('button', { name: 'Salvo' }).waitFor();
+  await p.reload();
+  await p.getByRole('button', { name: /Biblioteca/ }).click();
+  await p.locator('.ideia').first().waitFor();
+  const itens = await p.locator('.ideia-corpo').allInnerTexts();
+  await p.screenshot({ path: process.env.SHOT || '/tmp/bib.png' });
+  await p.locator('.ideia-corpo').first().click();
+  await p.locator('.camada').first().waitFor();
+  const vozHabilitada = await p.getByRole('button', { name: /Ouvir voz|Voz ligada/ }).isEnabled();
+  console.log(JSON.stringify({ itens, vozHabilitada, errs }));
+  await b.close();
+  if (errs.length || !itens.length || !itens[0].includes('#riff') || !vozHabilitada) process.exit(1);
+})();
