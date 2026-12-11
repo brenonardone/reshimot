@@ -121,8 +121,9 @@ function configurarLoop(p: Projeto) {
   const tr = transport();
   tr.bpm.value = p.bpm;
   tr.timeSignature = p.compasso;
-  const inicio = p.trecho ? p.trecho[0] : 0;
-  const fim = p.trecho ? p.trecho[1] + 1 : p.compassos;
+  const t = p.trecho && p.trecho[1] < p.compassos ? p.trecho : null;
+  const inicio = t ? t[0] : 0;
+  const fim = t ? t[1] + 1 : p.compassos;
   tr.setLoopPoints(`${inicio}m`, `${fim}m`);
   tr.loop = true;
 }
@@ -194,7 +195,12 @@ export async function previa(instrumentoId: string) {
 let ultimo: Projeto | null = null;
 store.subscribe((e) => {
   if (e.projeto === ultimo) return;
+  const trechoMudou = ultimo?.trecho !== e.projeto.trecho;
   ultimo = e.projeto;
-  if (e.tocando) atualizar(e.projeto);
+  if (e.tocando) {
+    atualizar(e.projeto);
+    // TRAVAR TRECHO: pula direto para o trecho escolhido
+    if (trechoMudou && e.projeto.trecho) transport().position = `${e.projeto.trecho[0]}m`;
+  }
   else transport().bpm.value = e.projeto.bpm;
 });

@@ -1,0 +1,68 @@
+// Piano roll: toque apaga, arrastar move, desfazer, régua trava trecho.
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+const { Midi } = require('@tonejs/midi');
+(async () => {
+  const wav = path.resolve(__dirname, '../../amostras/01-escala-do-maior.wav');
+  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav] });
+  const c = await b.newContext({ permissions: ['microphone'], viewport: { width: 390, height: 844 }, acceptDownloads: true, hasTouch: true });
+  const p = await c.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  await p.addInitScript(() => localStorage.setItem('solfejo:ajustes', JSON.stringify({ detector: 'yin' })));
+  await p.goto(process.env.URL_APP || 'http://localhost:4173/');
+  await p.getByRole('button', { name: 'Gravar', exact: true }).click();
+  await p.waitForTimeout(6500);
+  await p.getByRole('button', { name: 'Parar gravação' }).click();
+  await p.getByRole('button', { name: /Baixar/ }).waitFor();
+  await p.getByRole('button', { name: '■ Parar' }).click();
+  // grade 1/16 com força 100% para a nota cair exatamente na grade
+  const baixar = async () => {
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Baixar/ }).click()]);
+    const f = path.resolve('/tmp', 'ed-' + Date.now() + '.mid');
+    await dl.saveAs(f);
+    return new Midi(fs.readFileSync(f)).tracks[0].notes.map((n) => ({ midi: n.midi, b: n.ticks / 480, d: n.durationTicks / 480 }));
+  };
+  const antes = await baixar();
+  const cv = await p.locator('.pianoroll canvas').boundingBox();
+  const compassos = Number(await p.locator('.loop .segmentado button.on').innerText());
+  const total = compassos * 4;
+  const lo = Math.min(...antes.map((n) => n.midi)) - 2;
+  const hi = Math.max(...antes.map((n) => n.midi)) + 2;
+  const linhas = Math.max(12, hi - lo + 1);
+  const h = (260 - 22) / linhas;
+  const pos = (n) => ({ x: cv.x + 30 + ((n.b + n.d * 0.3) / total) * (cv.width - 30), y: cv.y + 260 - (n.midi - lo + 1) * h + h / 2 });
+  // 1) toque apaga a 1ª nota
+  let q = pos(antes[0]);
+  await p.mouse.click(q.x, q.y);
+  await p.waitForTimeout(200);
+  const depoisApagar = await baixar();
+  // 2) desfazer
+  await p.getByRole('button', { name: 'Desfazer' }).click();
+  const depoisDesfazer = await baixar();
+  // 3) arrastar a 2ª nota 2 semitons para cima
+  q = pos(antes[1]);
+  await p.mouse.move(q.x, q.y);
+  await p.mouse.down();
+  await p.mouse.move(q.x + 3, q.y - h, { steps: 4 });
+  await p.mouse.move(q.x + 3, q.y - 2 * h, { steps: 4 });
+  await p.mouse.up();
+  const depoisMover = await baixar();
+  // 4) régua: trava o compasso 2
+  await p.mouse.click(cv.x + 30 + ((4.5) / total) * (cv.width - 30), cv.y + 10);
+  const trecho = await p.locator('.pr-barra .dica').innerText();
+  await p.screenshot({ path: process.env.SHOT || '/tmp/ed.png' });
+  const r = {
+    antes: antes.length,
+    depoisApagar: depoisApagar.length,
+    depoisDesfazer: depoisDesfazer.length,
+    nota2: [antes[1].midi, depoisMover.find((n) => Math.abs(n.b - antes[1].b) < 0.3)?.midi],
+    trecho,
+    errs,
+  };
+  console.log(JSON.stringify(r));
+  await b.close();
+  const ok = r.depoisApagar === r.antes - 1 && r.depoisDesfazer === r.antes && r.nota2[1] === r.nota2[0] + 2 && trecho.includes('compasso 2') && !errs.length;
+  if (!ok) process.exit(1);
+})();

@@ -25,6 +25,7 @@ export interface Estado {
   modal: Modal | null;
   /** O projeto atual já existe na biblioteca (salva sozinho a cada mudança). */
   salvo: boolean;
+  podeDesfazer: boolean;
 }
 
 const AJUSTES_KEY = 'solfejo:ajustes';
@@ -62,6 +63,7 @@ export const store = createStore<Estado>(() => ({
   sujo: false,
   modal: null,
   salvo: false,
+  podeDesfazer: false,
 }));
 
 /** Hook Preact: re-renderiza quando o valor selecionado muda. */
