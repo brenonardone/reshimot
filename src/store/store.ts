@@ -1,0 +1,101 @@
+import { createStore } from 'zustand/vanilla';
+import { useEffect, useState } from 'preact/hooks';
+import { novoProjeto, type Ajustes, type Camada, type Projeto } from './model';
+
+export type Fase = 'pronto' | 'contagem' | 'gravando' | 'convertendo';
+export type Tela = 'estudio' | 'biblioteca' | 'ajustes';
+
+export type Modal = { tipo: 'fones'; substituir?: string } | { tipo: 'latencia' } | { tipo: 'renomear' };
+
+export interface Estado {
+  tela: Tela;
+  projeto: Projeto;
+  ajustes: Ajustes;
+  fase: Fase;
+  /** Número da contagem (4,3,2,1) durante a contagem. */
+  contagem: number;
+  tocando: boolean;
+  /** Camada selecionada (piano roll / edição). */
+  camadaSel: string | null;
+  erro: string | null;
+  aviso: string | null;
+  progresso: number;
+  /** Projeto modificado desde o último salvamento. */
+  sujo: boolean;
+  modal: Modal | null;
+}
+
+const AJUSTES_KEY = 'solfejo:ajustes';
+
+const ajustesPadrao: Ajustes = {
+  metronomo: true,
+  vibrar: true,
+  contagem: true,
+  latenciaMs: 0,
+  detector: 'auto',
+  instrumento: 'piano',
+  avisoFonesVisto: false,
+  autoDetectar: true,
+};
+
+function lerAjustes(): Ajustes {
+  try {
+    return { ...ajustesPadrao, ...JSON.parse(localStorage.getItem(AJUSTES_KEY) ?? '{}') };
+  } catch {
+    return ajustesPadrao;
+  }
+}
+
+export const store = createStore<Estado>(() => ({
+  tela: 'estudio',
+  projeto: novoProjeto(),
+  ajustes: typeof localStorage !== 'undefined' ? lerAjustes() : ajustesPadrao,
+  fase: 'pronto',
+  contagem: 0,
+  tocando: false,
+  camadaSel: null,
+  erro: null,
+  aviso: null,
+  progresso: 0,
+  sujo: false,
+  modal: null,
+}));
+
+/** Hook Preact: re-renderiza quando o valor selecionado muda. */
+export function useEstado<T>(sel: (e: Estado) => T): T {
+  const [v, setV] = useState(() => sel(store.getState()));
+  useEffect(() => {
+    setV(() => sel(store.getState()));
+    return store.subscribe((e) => setV(() => sel(e)));
+  }, []);
+  return v;
+}
+
+export const get = () => store.getState();
+export const set = (p: Partial<Estado>) => store.setState(p);
+
+export function setAjustes(p: Partial<Ajustes>) {
+  const ajustes = { ...get().ajustes, ...p };
+  store.setState({ ajustes });
+  try {
+    localStorage.setItem(AJUSTES_KEY, JSON.stringify(ajustes));
+  } catch {
+    /* modo privado */
+  }
+}
+
+export function setProjeto(p: Partial<Projeto>) {
+  store.setState((e) => ({ projeto: { ...e.projeto, ...p, atualizadoEm: Date.now() }, sujo: true }));
+}
+
+export function setGroove(p: Partial<Projeto['groove']>) {
+  setProjeto({ groove: { ...get().projeto.groove, ...p } });
+}
+
+export function setCamada(id: string, p: Partial<Camada>) {
+  setProjeto({ camadas: get().projeto.camadas.map((c) => (c.id === id ? { ...c, ...p } : c)) });
+}
+
+export function camada(id: string | null): Camada | undefined {
+  return get().projeto.camadas.find((c) => c.id === id);
+}

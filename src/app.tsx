@@ -1,0 +1,94 @@
+import { useEffect, useState } from 'preact/hooks';
+import * as Tone from 'tone';
+import { gravar } from './engine/sessao';
+import { get, set, setAjustes, useEstado } from './store/store';
+import { Estudio, atalhoGravar } from './ui/Estudio';
+
+function Avisos() {
+  const erro = useEstado((e) => e.erro);
+  const aviso = useEstado((e) => e.aviso);
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => set({ aviso: null }), 4000);
+    return () => clearTimeout(t);
+  }, [aviso]);
+  if (!erro && !aviso) return null;
+  return (
+    <div class={`toast ${erro ? 'erro' : ''}`} role="alert" onClick={() => set({ erro: null, aviso: null })}>
+      {erro ?? aviso}
+      <span class="fechar">✕</span>
+    </div>
+  );
+}
+
+function Modais() {
+  const modal = useEstado((e) => e.modal);
+  if (!modal) return null;
+  if (modal.tipo === 'fones')
+    return (
+      <div class="modal-fundo">
+        <div class="modal" role="dialog" aria-modal="true">
+          <h2>🎧 Use fones de ouvido</h2>
+          <p>
+            Para gravar uma camada nova, as anteriores vão tocar junto. Sem fones, o microfone capta esse som e a detecção erra.
+            Prefira <b>fones com fio</b>: os Bluetooth têm atraso que desalinha a gravação.
+          </p>
+          <div class="acoes">
+            <button class="acao" onClick={() => set({ modal: null })}>
+              Cancelar
+            </button>
+            <button
+              class="acao destaque"
+              onClick={() => {
+                setAjustes({ avisoFonesVisto: true });
+                set({ modal: null });
+                gravar({ substituir: modal.substituir });
+              }}
+            >
+              Entendi, gravar
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  return null;
+}
+
+/** Atalho "Gravar agora": tenta gravar direto; se o navegador exigir um toque, mostra um botão gigante. */
+function AtalhoGravar() {
+  const [pedir, setPedir] = useState(false);
+  useEffect(() => {
+    if (!atalhoGravar()) return;
+    Tone.start()
+      .then(() => (Tone.getContext().state === 'running' ? gravar() : setPedir(true)))
+      .catch(() => setPedir(true));
+    const t = setTimeout(() => {
+      if (Tone.getContext().state !== 'running' && get().fase === 'pronto') setPedir(true);
+    }, 300);
+    return () => clearTimeout(t);
+  }, []);
+  if (!pedir) return null;
+  return (
+    <button
+      class="atalho-gravar"
+      onClick={() => {
+        setPedir(false);
+        gravar();
+      }}
+    >
+      <span>●</span>
+      Toque em qualquer lugar para gravar
+    </button>
+  );
+}
+
+export function App() {
+  return (
+    <>
+      <Estudio />
+      <Avisos />
+      <Modais />
+      <AtalhoGravar />
+    </>
+  );
+}

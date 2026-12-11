@@ -1,0 +1,105 @@
+import type { Detector } from '../audio/detect';
+import type { DrumHit, GridId, Humanize, RawNote, RenderSettings, ScaleId } from '../midi/types';
+import { novoId } from '../audio/dsp';
+
+export interface Camada {
+  id: string;
+  nome: string;
+  instrumento: string;
+  /** Notas detectadas na voz (em batidas). */
+  notas: RawNote[];
+  /** Ataques percussivos (usados quando o instrumento é Bateria). */
+  hits: DrumHit[];
+  /** Volume em dB. */
+  volume: number;
+  mudo: boolean;
+  solo: boolean;
+  /** Cadeado: impede regravar, apagar ou editar. */
+  travada: boolean;
+  /** Áudio original (id no IndexedDB / cache em memória). */
+  audioId?: string;
+  bpmGravacao: number;
+  /** Tocar a voz original junto. */
+  voz: boolean;
+}
+
+export interface Groove {
+  grade: GridId;
+  forca: number;
+  ajustarEscala: boolean;
+  swing: number;
+  swingGrade: 8 | 16;
+  expressao: number;
+  humanizar: Humanize;
+}
+
+export interface Projeto {
+  id: string;
+  nome: string;
+  criadoEm: number;
+  atualizadoEm: number;
+  bpm: number;
+  compasso: number;
+  /** Tamanho do loop em compassos. */
+  compassos: number;
+  travarLoop: boolean;
+  key: number;
+  scale: ScaleId;
+  groove: Groove;
+  camadas: Camada[];
+  tags: string[];
+  favorito: boolean;
+  /** Trecho travado [compasso inicial, compasso final] (0-based, inclusivo). */
+  trecho: [number, number] | null;
+}
+
+export interface Ajustes {
+  metronomo: boolean;
+  vibrar: boolean;
+  contagem: boolean;
+  latenciaMs: number;
+  detector: Detector;
+  instrumento: string;
+  avisoFonesVisto: boolean;
+  /** Detectar BPM e tom ao cantar sem metrônomo. */
+  autoDetectar: boolean;
+}
+
+export const GROOVE_PADRAO: Groove = {
+  grade: '1/16',
+  forca: 0.6,
+  ajustarEscala: false,
+  swing: 50,
+  swingGrade: 8,
+  expressao: 50,
+  humanizar: { tempoMs: 0, velocity: 0, seed: 1 },
+};
+
+export function novoProjeto(base?: Partial<Projeto>): Projeto {
+  const agora = Date.now();
+  return {
+    id: novoId('p'),
+    nome: '',
+    criadoEm: agora,
+    atualizadoEm: agora,
+    bpm: 100,
+    compasso: 4,
+    compassos: 4,
+    travarLoop: false,
+    key: 0,
+    scale: 'maior',
+    groove: { ...GROOVE_PADRAO, humanizar: { ...GROOVE_PADRAO.humanizar } },
+    camadas: [],
+    tags: [],
+    favorito: false,
+    trecho: null,
+    ...base,
+  };
+}
+
+export function settingsDe(p: Projeto): RenderSettings {
+  return { bpm: p.bpm, key: p.key, scale: p.scale, ...p.groove };
+}
+
+/** Duração do loop em batidas. */
+export const batidasLoop = (p: Projeto) => p.compassos * p.compasso;

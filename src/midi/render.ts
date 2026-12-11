@@ -1,0 +1,104 @@
+import type { MidiNote, Profile, RawNote, RenderSettings } from './types';
+
+/** Converte ms em batidas no andamento dado. */
+export const msParaBatidas = (ms: number, bpm: number) => (ms / 1000) * (bpm / 60);
+
+/** Leva a altura para dentro da faixa do instrumento, oitava por oitava. */
+export function dobrarNaFaixa(p: number, [lo, hi]: [number, number]): number {
+  while (p < lo) p += 12;
+  while (p > hi) p -= 12;
+  if (p < lo) p = lo; // faixa menor que uma oitava
+  return p;
+}
+
+/** Velocity "natural" a partir do RMS: o mais forte da camada ≈ 110, cada dB abaixo tira ~2.5. */
+export function velocityDoRms(rms: number, rmsMax: number): number {
+  if (rms <= 0 || rmsMax <= 0) return 64;
+  const db = 20 * Math.log10(rms / rmsMax);
+  return clampVel(110 + db * 2.5);
+}
+
+export const clampVel = (v: number) => Math.max(1, Math.min(127, Math.round(v)));
+
+/** Etapa 1: altura conforme o perfil (oitava, faixa) — devolve notas ainda com tempos crus. */
+export function aplicarAltura(notes: RawNote[], prof: Profile, s: RenderSettings): MidiNote[] {
+  const rmsMax = Math.max(1e-9, ...notes.map((n) => n.rms));
+  return notes.map((n) => {
+    const base = Math.round(n.pitch);
+    void s;
+    return {
+      id: n.id,
+      pitch: dobrarNaFaixa(base + prof.oitava * 12, prof.faixa),
+      start: n.start,
+      dur: n.dur,
+      velocity: velocityDoRms(n.rms, rmsMax),
+    };
+  });
+}
+
+/** Junta notas de mesma altura muito próximas (Pad, Sopros). */
+export function juntarProximas(notes: MidiNote[], gapBatidas: number): MidiNote[] {
+  if (gapBatidas <= 0) return notes;
+  const out: MidiNote[] = [];
+  for (const n of [...notes].sort((a, b) => a.start - b.start)) {
+    const prev = [...out].reverse().find((o) => o.pitch === n.pitch);
+    if (prev && n.start - (prev.start + prev.dur) <= gapBatidas && n.start >= prev.start) {
+      prev.dur = Math.max(prev.dur, n.start + n.dur - prev.start);
+      prev.velocity = Math.max(prev.velocity, n.velocity);
+    } else out.push({ ...n });
+  }
+  return out;
+}
+
+/** Limita a polifonia. Com 1 voz: notas sobrepostas são cortadas e, se começam juntas, fica a mais forte. */
+export function limitarPolifonia(notes: MidiNote[], max: number): MidiNote[] {
+  const sorted = [...notes].sort((a, b) => a.start - b.start || b.velocity - a.velocity);
+  if (max <= 1) {
+    const out: MidiNote[] = [];
+    for (const n of sorted) {
+      const prev = out[out.length - 1];
+      if (prev && n.start < prev.start + 1e-6) continue; // mesmo início: mantém a mais forte
+      if (prev && prev.start + prev.dur > n.start) prev.dur = n.start - prev.start;
+      out.push({ ...n });
+    }
+    return out;
+  }
+  const out: MidiNote[] = [];
+  for (const n of sorted) {
+    const soando = out.filter((o) => o.start + o.dur > n.start + 1e-6);
+    if (soando.length >= max) continue;
+    out.push({ ...n });
+  }
+  return out;
+}
+
+/** Legato: estende cada nota até a próxima (se o intervalo for menor que 1 tempo). */
+export function aplicarLegato(notes: MidiNote[]): MidiNote[] {
+  const s = [...notes].sort((a, b) => a.start - b.start);
+  return s.map((n, i) => {
+    const prox = s.slice(i + 1).find((o) => o.start > n.start + 1e-6);
+    if (prox && prox.start - (n.start + n.dur) < 1) return { ...n, dur: Math.max(n.dur, prox.start - n.start) };
+    return n;
+  });
+}
+
+export interface RenderOpts {
+  /** Sem swing e humanização (usado pelo piano roll para editar na grade). */
+  semGroove?: boolean;
+}
+
+/** Pipeline completo: voz detectada → notas MIDI do instrumento. Função pura. */
+export function renderizar(notes: RawNote[], prof: Profile, s: RenderSettings, _opts: RenderOpts = {}): MidiNote[] {
+  let out = aplicarAltura(notes, prof, s);
+  const minBat = msParaBatidas(prof.notaMinimaMs, s.bpm);
+  out = out.filter((n) => n.dur >= minBat);
+  out = juntarProximas(out, msParaBatidas(prof.juntarMs, s.bpm));
+  out = limitarPolifonia(out, prof.polifonia);
+  if (prof.legato) out = aplicarLegato(out);
+  out = out.map((n) => ({
+    ...n,
+    dur: Math.max(0.02, n.dur * prof.gate),
+    velocity: clampVel(n.velocity + prof.velocityExtra),
+  }));
+  return out.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+}

@@ -1,0 +1,160 @@
+import * as Tone from 'tone';
+import { gravador, ErroMicrofone } from '../audio/recorder';
+import { detectarMelodia, paraBatidas } from '../audio/detect';
+import { novoId } from '../audio/dsp';
+import { guardarAudio } from '../store/audios';
+import { get, set, setProjeto } from '../store/store';
+import type { Camada } from '../store/model';
+import { perfil } from '../profiles';
+import { iniciarAudio, iniciarTransporteEm, parar, pararTransporte, tocar, tocarClique } from './player';
+
+interface Sessao {
+  tInicio: number;
+  fixo: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+  substituir?: string;
+}
+let sessao: Sessao | null = null;
+
+export function nomeAutomatico(d = new Date()): string {
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `Ideia ${dd}/${mm} ${hh}:${mi}`;
+}
+
+export interface OpcoesGravar {
+  /** Regravar esta camada (mantém instrumento e volume). */
+  substituir?: string;
+}
+
+/** Inicia a gravação: contagem de 1 compasso → grava (sozinha até o fim do loop, se fixo). */
+export async function gravar(o: OpcoesGravar = {}): Promise<void> {
+  const e = get();
+  if (e.fase !== 'pronto') return;
+  set({ erro: null, aviso: null });
+  try {
+    await iniciarAudio();
+    await gravador.abrir();
+  } catch (err) {
+    set({ erro: err instanceof ErroMicrofone ? err.message : `Erro de áudio: ${String(err)}` });
+    return;
+  }
+  parar();
+  const p = e.projeto;
+  const aj = e.ajustes;
+  const outras = p.camadas.filter((c) => c.id !== o.substituir);
+  const fixo = p.travarLoop || outras.length > 0;
+  const batida = 60 / p.bpm;
+  const nContagem = aj.contagem ? p.compasso : 0;
+  const t0 = Tone.now() + 0.15;
+  const tInicio = t0 + nContagem * batida;
+  for (let i = 0; i < nContagem; i++) {
+    const t = t0 + i * batida;
+    tocarClique(t, i === 0);
+    Tone.getDraw().schedule(() => set({ contagem: nContagem - i }), t);
+  }
+  Tone.getDraw().schedule(() => {
+    if (sessao) set({ fase: 'gravando', contagem: 0 });
+  }, tInicio);
+  gravador.iniciar();
+  // com camadas existentes, elas tocam em loop enquanto você grava
+  if (o.substituir) setProjeto({ camadas: p.camadas.map((c) => (c.id === o.substituir ? { ...c, mudo: true } : c)) });
+  iniciarTransporteEm(tInicio, aj.metronomo, fixo);
+  sessao = { tInicio, fixo, substituir: o.substituir };
+  set({ fase: nContagem ? 'contagem' : 'gravando', contagem: nContagem });
+  if (fixo) {
+    const dur = p.compassos * p.compasso * batida;
+    const espera = (tInicio + dur - Tone.now() + aj.latenciaMs / 1000 + 0.15) * 1000;
+    sessao.timer = setTimeout(() => finalizar(tInicio + dur), espera);
+  }
+}
+
+/** Botão parar. Na contagem ou com loop fixo, cancela; gravando livre, finaliza. */
+export function pararGravacao() {
+  if (!sessao) return;
+  if (get().fase === 'contagem' || sessao.fixo) return cancelar();
+  finalizar(Tone.now());
+}
+
+export function cancelar() {
+  if (sessao?.timer) clearTimeout(sessao.timer);
+  const sub = sessao?.substituir;
+  sessao = null;
+  gravador.parar(0, 0);
+  pararTransporte();
+  if (sub) setProjeto({ camadas: get().projeto.camadas.map((c) => (c.id === sub ? { ...c, mudo: false } : c)) });
+  set({ fase: 'pronto', contagem: 0 });
+}
+
+async function finalizar(tFim: number) {
+  const s = sessao;
+  if (!s) return;
+  sessao = null;
+  if (s.timer) clearTimeout(s.timer);
+  const { ajustes: aj } = get();
+  const lat = aj.latenciaMs / 1000;
+  // espera o áudio da latência chegar antes de recortar
+  const falta = tFim + lat + 0.1 - Tone.now();
+  if (falta > 0) await new Promise((r) => setTimeout(r, falta * 1000));
+  const audio = gravador.parar(s.tInicio + lat, tFim + lat);
+  pararTransporte();
+  set({ fase: 'convertendo', progresso: 0 });
+  try {
+    await processar(audio, gravador.sampleRate, s);
+  } catch (err) {
+    console.error(err);
+    set({ erro: `Falha ao converter: ${String(err)}` });
+  } finally {
+    set({ fase: 'pronto', progresso: 0 });
+  }
+}
+
+/** Converte o áudio em uma camada nova (ou substitui uma) e toca o resultado. */
+export async function processar(audio: Float32Array, sr: number, s: { fixo: boolean; substituir?: string }) {
+  if (audio.length < sr * 0.3) {
+    set({ erro: 'Gravação muito curta. Segure um pouco mais antes de parar.' });
+    if (s.substituir) restaurarMudo(s.substituir);
+    return;
+  }
+  const { ajustes: aj, projeto: p } = get();
+  const det = await detectarMelodia(audio, sr, aj.detector, (x) => set({ progresso: x }));
+  const notas = paraBatidas(det.notas, p.bpm, 0);
+  if (!notas.length) {
+    set({ erro: 'Não ouvi nenhuma nota. Cante mais perto do microfone, com sílabas claras ("la la la").' });
+    if (s.substituir) restaurarMudo(s.substituir);
+    return;
+  }
+  const audioId = novoId('a');
+  guardarAudio(audioId, audio, sr);
+  const antiga = s.substituir ? p.camadas.find((c) => c.id === s.substituir) : undefined;
+  const instrumento = antiga?.instrumento ?? aj.instrumento;
+  const camada: Camada = {
+    id: antiga?.id ?? novoId('c'),
+    nome: antiga?.nome ?? `${perfil(instrumento).nome} ${p.camadas.length + 1}`,
+    instrumento,
+    notas,
+    hits: [],
+    volume: antiga?.volume ?? 0,
+    mudo: false,
+    solo: antiga?.solo ?? false,
+    travada: false,
+    audioId,
+    bpmGravacao: p.bpm,
+    voz: false,
+  };
+  const camadas = antiga ? p.camadas.map((c) => (c.id === antiga.id ? camada : c)) : [...p.camadas, camada];
+  let compassos = p.compassos;
+  if (!s.fixo) {
+    const fim = Math.max(...notas.map((n) => n.start + n.dur));
+    compassos = Math.max(1, Math.min(64, Math.ceil(fim / p.compasso - 0.02)));
+  }
+  setProjeto({ camadas, compassos, nome: p.nome || nomeAutomatico() });
+  set({ camadaSel: camada.id, aviso: det.aviso ?? null });
+  await tocar();
+}
+
+function restaurarMudo(id: string) {
+  setProjeto({ camadas: get().projeto.camadas.map((c) => (c.id === id ? { ...c, mudo: false } : c)) });
+}

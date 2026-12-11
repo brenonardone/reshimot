@@ -1,0 +1,47 @@
+{
+  "bpm": 120,
+  "tom": "C maior",
+  "tipo": "melodia",
+  "notas": [
+    {
+      "pitch": 67,
+      "inicio": 0.25,
+      "fim": 0.44
+    },
+    {
+      "pitch": 67,
+      "inicio": 0.5,
+      "fim": 0.69
+    },
+    {
+      "pitch": 67,
+      "inicio": 0.75,
+      "fim": 0.94
+    },
+    {
+      "pitch": 67,
+      "inicio": 1,
+      "fim": 1.19
+    },
+    {
+      "pitch": 69,
+      "inicio": 1.25,
+      "fim": 1.69
+    },
+    {
+      "pitch": 67,
+      "inicio": 1.75,
+      "fim": 1.94
+    },
+    {
+      "pitch": 67,
+      "inicio": 2,
+      "fim": 2.19
+    },
+    {
+      "pitch": 65,
+      "inicio": 2.25,
+      "fim": 3.19
+    }
+  ]
+}

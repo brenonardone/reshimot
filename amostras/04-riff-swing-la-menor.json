@@ -1,0 +1,63 @@
+{
+  "bpm": 110,
+  "tom": "A menor",
+  "tipo": "melodia",
+  "swing": 62,
+  "notas": [
+    {
+      "pitch": 69,
+      "inicio": 0.3,
+      "fim": 0.56
+    },
+    {
+      "pitch": 72,
+      "inicio": 0.6382,
+      "fim": 0.7891
+    },
+    {
+      "pitch": 74,
+      "inicio": 0.8455,
+      "fim": 1.1055
+    },
+    {
+      "pitch": 72,
+      "inicio": 1.1836,
+      "fim": 1.3345
+    },
+    {
+      "pitch": 76,
+      "inicio": 1.3909,
+      "fim": 1.6509
+    },
+    {
+      "pitch": 74,
+      "inicio": 1.7291,
+      "fim": 1.88
+    },
+    {
+      "pitch": 72,
+      "inicio": 1.9364,
+      "fim": 2.3873
+    },
+    {
+      "pitch": 69,
+      "inicio": 2.4818,
+      "fim": 2.7418
+    },
+    {
+      "pitch": 67,
+      "inicio": 2.82,
+      "fim": 2.9709
+    },
+    {
+      "pitch": 69,
+      "inicio": 3.0273,
+      "fim": 3.4782
+    },
+    {
+      "pitch": 76,
+      "inicio": 3.5727,
+      "fim": 4.4055
+    }
+  ]
+}

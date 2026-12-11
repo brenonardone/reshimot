@@ -1,0 +1,32 @@
+{
+  "name": "solfejo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "amostras": "vite-node scripts/gerar-amostras.ts",
+    "test:ia": "COM_IA=1 vitest run tests/basicpitch.test.ts",
+    "icones": "node scripts/gerar-icones.cjs",
+    "e2e": "node tests/e2e/smoke.cjs"
+  },
+  "dependencies": {
+    "@spotify/basic-pitch": "^1.0.1",
+    "@tonejs/midi": "^2.0.28",
+    "dexie": "^4.4.7",
+    "preact": "^11.3.0",
+    "tone": "^15.1.22",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-node": "^6.0.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "bpm": 100,
+  "tipo": "bateria",
+  "hits": [
+    {
+      "kind": "kick",
+      "t": 0.3
+    },
+    {
+      "kind": "hat",
+      "t": 0.6
+    },
+    {
+      "kind": "snare",
+      "t": 0.9
+    },
+    {
+      "kind": "hat",
+      "t": 1.2
+    },
+    {
+      "kind": "kick",
+      "t": 1.5
+    },
+    {
+      "kind": "kick",
+      "t": 1.8
+    },
+    {
+      "kind": "snare",
+      "t": 2.1
+    },
+    {
+      "kind": "hat",
+      "t": 2.4
+    },
+    {
+      "kind": "kick",
+      "t": 2.7
+    },
+    {
+      "kind": "hat",
+      "t": 3
+    },
+    {
+      "kind": "snare",
+      "t": 3.3
+    },
+    {
+      "kind": "hat",
+      "t": 3.6
+    },
+    {
+      "kind": "kick",
+      "t": 3.9
+    },
+    {
+      "kind": "hat",
+      "t": 4.2
+    },
+    {
+      "kind": "snare",
+      "t": 4.5
+    },
+    {
+      "kind": "snare",
+      "t": 4.8
+    }
+  ]
+}
