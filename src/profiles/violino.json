@@ -15,5 +15,10 @@
   "juntarMs": 100,
   "gate": 1,
   "velocityExtra": 0,
-  "timbre": "arco"
+  "timbre": "arco",
+  "articulacoes": [
+    "vibrato",
+    "slide",
+    "acento"
+  ]
 }

@@ -20,6 +20,11 @@ funciona offline depois da primeira visita.
   Vibrafone, Glockenspiel, Bateria). Para criar outro, copie um JSON e adicione em `src/profiles/index.ts`.
 - **Piano roll**: ferramentas Ver, Selecionar, Mover, Apagar, Desenhar e desfazer; selecione
   (toque ou retângulo) para Copiar, Duplicar, Colar e apagar em grupo; ⤢ abre em tela cheia com zoom.
+- **Técnicas (Realismo)**: o app mede como cada nota foi cantada e aplica a técnica do instrumento:
+  vibrato (a voz ondula), slide (desliza da nota anterior sem nova sílaba), bend/scoop (começa abaixo
+  e sobe), ghost (bem mais fraca) e acento (bem mais forte). Cada perfil lista as que aceita em
+  `articulacoes`. No .mid saem como pitch bend (faixa ±12 semitons via RPN) e velocity. Controle
+  em Expressão → Realismo (Desligado/Médio/Total); no piano roll, a ferramenta 〰 Técnica corrige nota a nota.
 - **Metrônomo silencioso** ("💡 Só luz"): a tela pisca no tempo, para gravar sem fone.
   "Gerar em vários instrumentos" cria trilhas separadas.
 - **Bateria por beatbox** (canal 10), classificada pelo timbre de cada ataque:

@@ -1,5 +1,6 @@
 import { mediana, prng } from '../audio/dsp';
 import { ajustarAEscala, GRADES } from './theory';
+import { aplicarArticulacoes } from './articulacao';
 import type { DrumKind, DrumHit, MidiNote, Profile, RawNote, RenderSettings } from './types';
 
 /** Converte ms em batidas no andamento dado. */
@@ -174,6 +175,7 @@ export function renderizar(notes: RawNote[], prof: Profile, s: RenderSettings, o
     dur: Math.max(0.02, n.dur * prof.gate),
     velocity: clampVel(n.velocity + prof.velocityExtra),
   }));
+  out = aplicarArticulacoes(out, notes, prof, s);
   if (!opts.semGroove) {
     out = swingNotas(out, s.swing, s.swingGrade);
     out = humanizar(out, s.humanizar.tempoMs, s.humanizar.velocity, s.humanizar.seed, s.bpm);

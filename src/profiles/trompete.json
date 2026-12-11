@@ -15,5 +15,11 @@
   "juntarMs": 80,
   "gate": 1,
   "velocityExtra": 4,
-  "timbre": "metais"
+  "timbre": "metais",
+  "articulacoes": [
+    "vibrato",
+    "bend",
+    "slide",
+    "acento"
+  ]
 }

@@ -15,5 +15,8 @@
   "juntarMs": 120,
   "gate": 1,
   "velocityExtra": -4,
-  "timbre": "acordeao"
+  "timbre": "acordeao",
+  "articulacoes": [
+    "acento"
+  ]
 }

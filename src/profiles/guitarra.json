@@ -15,5 +15,12 @@
   "gate": 0.9,
   "velocityExtra": 14,
   "timbre": "guitarra",
-  "categoria": "Cordas"
+  "categoria": "Cordas",
+  "articulacoes": [
+    "bend",
+    "slide",
+    "vibrato",
+    "ghost",
+    "acento"
+  ]
 }

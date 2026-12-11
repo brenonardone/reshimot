@@ -148,7 +148,7 @@ export function segmentar(quadros: Quadro[]): NotaSeg[] {
         }
       }
       refAcc.push(alt[i]);
-      if (refAcc.length > 8) refAcc.shift();
+      if (refAcc.length > 25) refAcc.shift(); // ~250 ms: mais que um ciclo de vibrato
       ref = mediana(refAcc);
     }
     // 3) rearticulação: vale no volume ≥ 5 dB abaixo dos picos vizinhos (até 150 ms)

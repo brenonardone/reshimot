@@ -127,7 +127,7 @@ function sincronizarCamadas(p: Projeto) {
     const inst = v.inst;
     const eventos = notasDaCamada(c, p).map((nota) => ({ time: `${Math.round(nota.start * tr.PPQ)}i`, nota }));
     v.parte = new Tone.Part((t, ev) => {
-      inst.tocar(ev.nota, t, Math.max(0.03, (ev.nota.dur * 60) / tr.bpm.value));
+      inst.tocar(ev.nota, t, Math.max(0.03, (ev.nota.dur * 60) / tr.bpm.value), 60 / tr.bpm.value);
     }, eventos).start(0);
   }
 }

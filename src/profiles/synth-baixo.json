@@ -15,5 +15,9 @@
   "juntarMs": 0,
   "gate": 0.75,
   "velocityExtra": 8,
-  "timbre": "synthbaixo"
+  "timbre": "synthbaixo",
+  "articulacoes": [
+    "slide",
+    "acento"
+  ]
 }

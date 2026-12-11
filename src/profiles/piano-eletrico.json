@@ -15,5 +15,9 @@
   "juntarMs": 0,
   "gate": 0.95,
   "velocityExtra": 0,
-  "timbre": "epiano"
+  "timbre": "epiano",
+  "articulacoes": [
+    "ghost",
+    "acento"
+  ]
 }

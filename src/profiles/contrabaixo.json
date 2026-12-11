@@ -15,5 +15,10 @@
   "juntarMs": 0,
   "gate": 0.9,
   "velocityExtra": 4,
-  "timbre": "contrabaixo"
+  "timbre": "contrabaixo",
+  "articulacoes": [
+    "slide",
+    "ghost",
+    "acento"
+  ]
 }

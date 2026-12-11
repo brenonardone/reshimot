@@ -56,7 +56,7 @@ const { Midi } = require('@tonejs/midi');
   await p.mouse.up();
   const depoisMover = await baixar();
   // 3b) Desenhar: toque num espaço vazio (no topo, última batida) cria uma nota
-  await p.getByRole('radio', { name: /Desenhar/ }).click();
+  await p.getByRole('radio', { name: /Criar/ }).click();
   await p.mouse.click(cv.x + ESQ + ((total - 0.9) / total) * (cv.width - ESQ), cv.y + 22 + h / 2);
   const depoisDesenhar = await baixar();
   // 4) régua: trava o compasso 2

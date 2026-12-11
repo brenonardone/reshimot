@@ -15,5 +15,8 @@
   "juntarMs": 0,
   "gate": 1,
   "velocityExtra": 0,
-  "timbre": "harpa"
+  "timbre": "harpa",
+  "articulacoes": [
+    "acento"
+  ]
 }

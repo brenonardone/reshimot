@@ -21,7 +21,7 @@ type Aba = 'groove' | 'grade' | 'dinamica';
 const ABAS: [Aba, string][] = [
   ['groove', 'Swing'],
   ['grade', 'Grade e escala'],
-  ['dinamica', 'Dinâmica'],
+  ['dinamica', 'Expressão'],
 ];
 
 function Paineis() {

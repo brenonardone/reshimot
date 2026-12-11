@@ -3,7 +3,8 @@ import type { MidiNote, Profile } from '../midi/types';
 
 /** Instrumento de prévia (sintetizadores do Tone.js — funcionam offline). */
 export interface Instrumento {
-  tocar(n: MidiNote, tempo: number, durSeg: number): void;
+  /** `spb` = segundos por batida (para a curva de pitch bend). */
+  tocar(n: MidiNote, tempo: number, durSeg: number, spb?: number): void;
   saida: Tone.ToneAudioNode;
   liberar(): void;
   dispose(): void;
@@ -13,17 +14,40 @@ const hz = (m: number) => Tone.Frequency(m, 'midi').toFrequency();
 
 type Voz = typeof Tone.Synth | typeof Tone.FMSynth | typeof Tone.AMSynth;
 
+/** Agenda a curva de pitch bend da nota no parâmetro `detune` (cents). */
+function curvaDetune(detune: Tone.Signal<'cents'> | Tone.Param<'cents'>, n: MidiNote, t: number, spb: number) {
+  detune.cancelScheduledValues(t);
+  const b = n.bends ?? [];
+  detune.setValueAtTime(b.length ? b[0][1] * 100 : 0, t);
+  for (const [x, v] of b.slice(1)) detune.linearRampToValueAtTime(v * 100, t + x * spb);
+}
+
 function poli(opts: Record<string, unknown>, efeitos: Tone.ToneAudioNode[] = [], vol = -8, voz: Voz = Tone.Synth): Instrumento {
   const s = new Tone.PolySynth(voz as typeof Tone.Synth, opts as never);
   s.maxPolyphony = 24;
   s.volume.value = vol;
   const saida = new Tone.Gain(1);
   s.chain(...efeitos, saida);
+  // nota com bend/vibrato/slide: toca numa voz separada, com desafinação automatizada
+  let solo: Tone.Synth | null = null;
   return {
     saida,
-    tocar: (n, t, d) => s.triggerAttackRelease(hz(n.pitch), d, t, n.velocity / 127),
-    liberar: () => s.releaseAll(),
+    tocar: (n, t, d, spb = 0.5) => {
+      if (!n.bends?.length) return s.triggerAttackRelease(hz(n.pitch), d, t, n.velocity / 127);
+      if (!solo) {
+        solo = new (voz as typeof Tone.Synth)(opts as never);
+        solo.volume.value = vol;
+        solo.connect(efeitos[0] ?? saida);
+      }
+      curvaDetune(solo.detune, n, t, spb);
+      solo.triggerAttackRelease(hz(n.pitch), d, t, n.velocity / 127);
+    },
+    liberar: () => {
+      s.releaseAll();
+      solo?.triggerRelease();
+    },
     dispose: () => {
+      solo?.dispose();
       s.dispose();
       efeitos.forEach((e) => e.dispose());
       saida.dispose();
@@ -36,7 +60,10 @@ function mono(s: Tone.MonoSynth | Tone.Synth | Tone.FMSynth, efeitos: Tone.ToneA
   s.chain(...efeitos, saida);
   return {
     saida,
-    tocar: (n, t, d) => s.triggerAttackRelease(hz(n.pitch), d, t, n.velocity / 127),
+    tocar: (n, t, d, spb = 0.5) => {
+      curvaDetune(s.detune, n, t, spb);
+      s.triggerAttackRelease(hz(n.pitch), d, t, n.velocity / 127);
+    },
     liberar: () => s.triggerRelease(),
     dispose: () => {
       s.dispose();

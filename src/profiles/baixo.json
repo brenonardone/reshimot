@@ -15,5 +15,10 @@
   "gate": 0.8,
   "velocityExtra": 6,
   "timbre": "baixo",
-  "categoria": "Graves"
+  "categoria": "Graves",
+  "articulacoes": [
+    "slide",
+    "ghost",
+    "acento"
+  ]
 }

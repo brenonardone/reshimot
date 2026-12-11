@@ -15,5 +15,10 @@
   "juntarMs": 0,
   "gate": 0.95,
   "velocityExtra": 4,
-  "timbre": "violao"
+  "timbre": "violao",
+  "articulacoes": [
+    "slide",
+    "ghost",
+    "acento"
+  ]
 }

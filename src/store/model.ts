@@ -1,5 +1,5 @@
 import type { Detector } from '../audio/detect';
-import type { DrumHit, GridId, Humanize, RawNote, RenderSettings, ScaleId } from '../midi/types';
+import type { DrumHit, GridId, Humanize, RawNote, Realismo, RenderSettings, ScaleId } from '../midi/types';
 import { novoId } from '../audio/dsp';
 import type { Treino } from '../audio/onsets';
 
@@ -32,6 +32,7 @@ export interface Groove {
   swingGrade: 8 | 16;
   expressao: number;
   humanizar: Humanize;
+  realismo?: Realismo;
 }
 
 export interface Projeto {
@@ -78,6 +79,7 @@ export const GROOVE_PADRAO: Groove = {
   swingGrade: 8,
   expressao: 50,
   humanizar: { tempoMs: 0, velocity: 0, seed: 1 },
+  realismo: 1,
 };
 
 export function novoProjeto(base?: Partial<Projeto>): Projeto {

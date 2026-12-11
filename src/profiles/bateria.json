@@ -22,5 +22,6 @@
     "hat": 42,
     "crash": 49
   },
-  "categoria": "Percussão"
+  "categoria": "Percussão",
+  "articulacoes": []
 }

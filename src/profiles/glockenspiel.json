@@ -15,5 +15,8 @@
   "juntarMs": 0,
   "gate": 0.6,
   "velocityExtra": 0,
-  "timbre": "glock"
+  "timbre": "glock",
+  "articulacoes": [
+    "acento"
+  ]
 }

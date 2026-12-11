@@ -15,5 +15,6 @@
   "juntarMs": 120,
   "gate": 1,
   "velocityExtra": -6,
-  "timbre": "orgao"
+  "timbre": "orgao",
+  "articulacoes": []
 }

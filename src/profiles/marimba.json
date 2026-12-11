@@ -15,5 +15,8 @@
   "juntarMs": 0,
   "gate": 0.6,
   "velocityExtra": 4,
-  "timbre": "marimba"
+  "timbre": "marimba",
+  "articulacoes": [
+    "acento"
+  ]
 }

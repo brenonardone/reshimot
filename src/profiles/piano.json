@@ -15,5 +15,9 @@
   "gate": 0.95,
   "velocityExtra": 0,
   "timbre": "piano",
-  "categoria": "Teclas"
+  "categoria": "Teclas",
+  "articulacoes": [
+    "ghost",
+    "acento"
+  ]
 }

@@ -233,7 +233,7 @@ body.travar-rolagem { overflow: hidden; }
 }
 .pianoroll-wrap.expandido .pianoroll { flex: none; }
 .ferramentas button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; }
-.ferramentas button small { font-size: 10px; opacity: 0.85; }
+.ferramentas button small { font-size: 9.5px; opacity: 0.85; white-space: nowrap; }
 .ferramentas .extra { flex: 0 0 44px; font-size: 20px; }
 .sel-barra { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
 .sel-barra .dica { flex: 1 1 100%; font-size: 12px; color: var(--txt2); }
@@ -247,3 +247,6 @@ body.travar-rolagem { overflow: hidden; }
 #pisca.forte { box-shadow: inset 0 0 90px 30px rgba(255, 209, 102, 0.95); background: rgba(255, 209, 102, 0.12); }
 #pisca.on { animation: pisca 0.22s ease-out; }
 @keyframes pisca { from { opacity: 1; } to { opacity: 0; } }
+.art-barra .chip { min-height: 40px; }
+.art-barra .mini { margin-left: auto; }
+.ferramentas button { min-width: 0; padding-left: 2px; padding-right: 2px; }

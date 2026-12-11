@@ -7,19 +7,21 @@ import { parar, posicaoBatidas, tocar } from '../engine/player';
 import { mediana, novoId } from '../audio/dsp';
 import { batidasLoop, type Camada } from '../store/model';
 import { get, set, setCamada, setProjeto, useEstado } from '../store/store';
-import { PECAS, type DrumHit, type DrumKind, type MidiNote, type RawNote } from '../midi/types';
+import { PECAS, type Art, type DrumHit, type DrumKind, type MidiNote, type RawNote } from '../midi/types';
+import { nomeArt, SIMBOLO_ART } from '../midi/articulacao';
 
 const ALTURA_NORMAL = 260;
 const REGUA = 22; // régua dos compassos (toque para travar trecho)
 const ESQ = 54; // coluna com nomes das notas / peças
 
-export type Ferramenta = 'ver' | 'selecionar' | 'mover' | 'apagar' | 'desenhar' | 'colar';
+export type Ferramenta = 'ver' | 'selecionar' | 'mover' | 'apagar' | 'desenhar' | 'articular' | 'colar';
 const FERRAMENTAS: [Ferramenta, string, string][] = [
   ['ver', '👁', 'Ver'],
   ['selecionar', '⬚', 'Selec.'],
   ['mover', '✥', 'Mover'],
   ['apagar', '⌫', 'Apagar'],
-  ['desenhar', '✏', 'Desenhar'],
+  ['desenhar', '✏', 'Criar'],
+  ['articular', '〰', 'Técnica'],
 ];
 const DICAS: Record<Ferramenta, string> = {
   ver: 'Só ouvir: toque nos números para repetir um trecho.',
@@ -27,6 +29,7 @@ const DICAS: Record<Ferramenta, string> = {
   mover: 'Arraste para mover (as selecionadas vão juntas) · borda direita = duração.',
   apagar: 'Toque nas notas para apagar.',
   desenhar: 'Toque num espaço vazio para criar nota · arraste para alongar.',
+  articular: 'Toque numa nota para ligar/desligar vibrato, slide, ghost…',
   colar: 'Toque onde a cópia deve começar.',
 };
 
@@ -128,6 +131,11 @@ function criarNotas(c: Camada, novas: { start: number; pitch: number; dur: numbe
   return ids;
 }
 
+/** Liga/desliga uma articulação à mão (undefined em `a` = volta tudo para automático). */
+function marcarArt(c: Camada, id: string, a?: Art, valor?: boolean) {
+  editar(c, { notas: c.notas.map((r) => (r.id !== id ? r : { ...r, art: a === undefined ? undefined : { ...r.art, [a]: valor } })) });
+}
+
 /** Área de transferência do piano roll (vale entre camadas do mesmo tipo). */
 let copia: { itens: { rel: number; pitch: number; dur: number }[]; span: number; bateria: boolean } | null = null;
 
@@ -143,6 +151,7 @@ type Arrasto =
   | { tipo: 'retangulo'; x0: number; y0: number; x1: number; y1: number; moveu: boolean };
 
 let ferramentaAtual: Ferramenta = 'ver';
+let artNotaAtual: string | null = null;
 
 export function PianoRoll() {
   const projeto = useEstado((e) => e.projeto);
@@ -152,6 +161,8 @@ export function PianoRoll() {
   const [ferramenta, setFerramentaLocal] = useState<Ferramenta>(ferramentaAtual);
   const setFerramenta = (f: Ferramenta) => setFerramentaLocal((ferramentaAtual = f));
   const [selecao, setSelecao] = useState<Set<string>>(new Set());
+  const [artNota, setArtNotaLocal] = useState<string | null>(null);
+  const setArtNota = (id: string | null) => setArtNotaLocal((artNotaAtual = id));
   const [temCopia, setTemCopia] = useState(!!copia);
   const [expandido, setExpandido] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -297,6 +308,29 @@ export function PianoRoll() {
             g.lineWidth = 2;
             g.stroke();
           }
+          // curva de pitch bend (vibrato/slide/bend) por cima da nota
+          if (ativa && n.bends?.length && !L.bateria) {
+            g.strokeStyle = 'rgba(255,255,255,0.75)';
+            g.lineWidth = 1.5;
+            g.beginPath();
+            n.bends.forEach(([b, v], k) => {
+              const px = xb(n.start + b), py = yp(n.pitch) + h / 2 - v * h;
+              k ? g.lineTo(px, py) : g.moveTo(px, py);
+            });
+            g.stroke();
+          }
+          if (ativa && n.art?.length && h >= 8) {
+            const txt = n.art.map((a) => SIMBOLO_ART[a]).join('');
+            g.font = `bold ${Math.min(12, Math.max(9, h - 2))}px system-ui`;
+            g.fillStyle = ww >= g.measureText(txt).width + 4 ? '#03191c' : '#e4fbff';
+            const ty = ww >= g.measureText(txt).width + 4 ? yp(n.pitch) + h / 2 + 4 : yp(n.pitch) - 2;
+            g.fillText(txt, x + 3, ty);
+          }
+          if (ativa && artNotaAtual === n.id) {
+            g.strokeStyle = '#ffd166';
+            g.lineWidth = 2;
+            g.strokeRect(x - 1, yp(n.pitch), ww + 2, h);
+          }
           if (ativa && ferramentaAtual === 'mover' && ww > 14) {
             g.fillStyle = 'rgba(0,0,0,0.4)';
             g.fillRect(x + ww - 4, yp(n.pitch) + 3, 2, Math.max(1, h - 6));
@@ -327,7 +361,7 @@ export function PianoRoll() {
     };
     desenhar();
     return () => cancelAnimationFrame(raf);
-  }, [camadas, projeto, editavel?.id, modoBateria, selecao, altura, zoom, expandido]);
+  }, [camadas, projeto, editavel?.id, modoBateria, selecao, altura, zoom, expandido, artNota]);
 
   /** Muda a altura respeitando as linhas visíveis (na bateria, pula de peça em peça). */
   function moverAltura(p: number, delta: number): number {
@@ -410,6 +444,12 @@ export function PianoRoll() {
     if (ferramenta === 'colar') {
       colarEm(Math.max(0, snapBaixo(bx(x))));
       setFerramenta('selecionar');
+      return;
+    }
+    if (ferramenta === 'articular') {
+      if (modoBateria) return set({ aviso: 'Na bateria, as técnicas ainda não se aplicam.' });
+      if (!perfil(editavel.instrumento).articulacoes?.length) return set({ aviso: `${perfil(editavel.instrumento).nome} não usa técnicas (vibrato, slide…).` });
+      setArtNota(alvo ? alvo.nota.id : null);
       return;
     }
     if (ferramenta === 'apagar') {
@@ -525,6 +565,7 @@ export function PianoRoll() {
           {expandido ? '⤡' : '⤢'}
         </button>
       </div>
+      {ferramenta === 'articular' && editavel && artNota && <BarraArt camada={editavel} nota={notasEditaveis.find((n) => n.id === artNota)} fechar={() => setArtNota(null)} />}
       {(ferramenta === 'selecionar' || ferramenta === 'colar' || nSel > 0 || temCopia) && editando && (
         <div class="sel-barra">
           <span class="dica">{nSel ? `${nSel} selecionada${nSel > 1 ? 's' : ''}` : 'Nada selecionado'}</span>
@@ -578,6 +619,35 @@ export function PianoRoll() {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Barra com as técnicas da nota tocada (só as que o instrumento aceita). */
+function BarraArt({ camada, nota, fechar }: { camada: Camada; nota?: MidiNote; fechar: () => void }) {
+  const prof = perfil(camada.instrumento);
+  const crua = nota && camada.notas.find((r) => r.id === nota.id);
+  if (!nota || !crua) return null;
+  const manual = !!crua.art && Object.keys(crua.art).length > 0;
+  return (
+    <div class="sel-barra art-barra">
+      <span class="dica">
+        {nomeNota(nota.pitch)} · {manual ? 'ajustada à mão' : 'automático'}
+      </span>
+      {(prof.articulacoes ?? []).map((a) => {
+        const on = !!nota.art?.includes(a);
+        return (
+          <button class={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => marcarArt(camada, crua.id, a, !on)}>
+            {SIMBOLO_ART[a]} {nomeArt(a, prof)}
+          </button>
+        );
+      })}
+      <button class="chip" disabled={!manual} onClick={() => marcarArt(camada, crua.id)}>
+        Auto
+      </button>
+      <button class="mini" aria-label="Fechar técnicas" onClick={fechar}>
+        ✕
+      </button>
     </div>
   );
 }

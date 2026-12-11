@@ -15,5 +15,12 @@
   "gate": 1,
   "velocityExtra": 0,
   "timbre": "sopros",
-  "categoria": "Sopros"
+  "categoria": "Sopros",
+  "articulacoes": [
+    "vibrato",
+    "bend",
+    "slide",
+    "ghost",
+    "acento"
+  ]
 }

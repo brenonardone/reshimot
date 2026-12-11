@@ -15,5 +15,8 @@
   "juntarMs": 0,
   "gate": 1,
   "velocityExtra": 0,
-  "timbre": "vibrafone"
+  "timbre": "vibrafone",
+  "articulacoes": [
+    "acento"
+  ]
 }

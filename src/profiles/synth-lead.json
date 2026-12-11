@@ -15,5 +15,11 @@
   "juntarMs": 0,
   "gate": 0.9,
   "velocityExtra": 6,
-  "timbre": "lead"
+  "timbre": "lead",
+  "articulacoes": [
+    "vibrato",
+    "bend",
+    "slide",
+    "acento"
+  ]
 }

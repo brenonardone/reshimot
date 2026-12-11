@@ -15,5 +15,6 @@
   "gate": 1,
   "velocityExtra": -10,
   "timbre": "pad",
-  "categoria": "Synth"
+  "categoria": "Synth",
+  "articulacoes": []
 }

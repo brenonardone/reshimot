@@ -15,5 +15,9 @@
   "juntarMs": 100,
   "gate": 1,
   "velocityExtra": -2,
-  "timbre": "flauta"
+  "timbre": "flauta",
+  "articulacoes": [
+    "vibrato",
+    "acento"
+  ]
 }

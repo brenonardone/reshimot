@@ -99,8 +99,20 @@ export function PainelQuantizacao() {
 export function PainelDinamica() {
   const g = useEstado((e) => e.projeto.groove);
   const h = g.humanizar;
+  const r = g.realismo ?? 1;
   return (
     <section class="painel">
+      <div class="rotulo">
+        Realismo <small>— vibrato, slide, bend, ghost e acento conforme você canta</small>
+      </div>
+      <div class="segmentado" role="radiogroup" aria-label="Realismo">
+        {(['Desligado', 'Médio', 'Total'] as const).map((nome, i) => (
+          <button role="radio" aria-checked={r === i} class={r === i ? 'on' : ''} onClick={() => setGroove({ realismo: i as 0 | 1 | 2 })}>
+            {nome}
+          </button>
+        ))}
+      </div>
+      <p class="dica">{['Notas limpas, sem técnicas.', 'Só o que ficou claro na voz.', 'Pega até variações sutis.'][r]}</p>
       <label class="slider">
         <span>
           Expressão <b>{g.expressao}%</b> <small>{g.expressao < 30 ? '— mais uniforme' : g.expressao > 70 ? '— mais contraste' : '— como cantado'}</small>

@@ -9,6 +9,27 @@ export interface RawNote {
   rms: number;
   /** Altura definida à mão no piano roll: não passa pelo "ajustar à escala". */
   manual?: boolean;
+  /** Como a nota foi cantada (medido na voz). */
+  expr?: Expressao;
+  /** Articulações forçadas à mão (true = liga, false = desliga); o resto é automático. */
+  art?: Partial<Record<Art, boolean>>;
+}
+
+/** Técnicas que a voz consegue indicar. */
+export type Art = 'vibrato' | 'slide' | 'bend' | 'ghost' | 'acento';
+export const ARTS: Art[] = ['vibrato', 'slide', 'bend', 'ghost', 'acento'];
+
+/** Medidas da voz em cada nota (independem do BPM). */
+export interface Expressao {
+  /** Vibrato: amplitude (cents) e velocidade (Hz). */
+  vibCents?: number;
+  vibHz?: number;
+  /** A nota começou fora da altura (semitons; negativo = veio de baixo) e levou isso (ms) para chegar. */
+  ataque?: number;
+  ataqueMs?: number;
+  /** Deslizou da nota anterior sem rearticular; tempo do deslize (ms). */
+  ligada?: boolean;
+  glideMs?: number;
 }
 
 export type DrumKind = 'kick' | 'snare' | 'hat' | 'crash';
@@ -36,6 +57,10 @@ export interface MidiNote {
   dur: number;
   /** 1–127 */
   velocity: number;
+  /** Articulações aplicadas (para mostrar no piano roll). */
+  art?: Art[];
+  /** Curva de pitch bend: [batidas desde o início da nota, semitons]. */
+  bends?: [number, number][];
 }
 
 export interface Profile {
@@ -64,6 +89,8 @@ export interface Profile {
   /** Mapa de peças para notas GM (canal 10). */
   mapaBateria?: Partial<Record<DrumKind, number>>;
   cor: string;
+  /** Articulações que o instrumento aceita (o resto é ignorado). */
+  articulacoes?: Art[];
   /** Grupo na tela (Teclas, Cordas, Graves…). */
   categoria: string;
 }
@@ -96,4 +123,8 @@ export interface RenderSettings {
   /** 0–100: 0 = velocity plana, 50 = natural, 100 = variação dobrada. */
   expressao: number;
   humanizar: Humanize;
+  /** Articulações automáticas: 0 = desligado, 1 = médio, 2 = total. */
+  realismo?: Realismo;
 }
+
+export type Realismo = 0 | 1 | 2;
