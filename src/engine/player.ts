@@ -4,6 +4,7 @@ import { notasDaCamada } from '../midi/projeto';
 import type { MidiNote } from '../midi/types';
 import { get, set, store } from '../store/store';
 import type { Projeto } from '../store/model';
+import { lerAudio } from '../store/audios';
 import { criarInstrumento, type Instrumento } from './instruments';
 
 /**
@@ -17,6 +18,8 @@ interface Voz {
   inst: Instrumento;
   canal: Tone.Channel;
   parte?: Tone.Part<{ time: string; nota: MidiNote }>;
+  /** Voz original (áudio gravado) sincronizada ao transporte. */
+  voz?: { audioId: string; player: Tone.Player };
 }
 
 const vozes = new Map<string, Voz>();
@@ -62,6 +65,7 @@ function sincronizarCamadas(p: Projeto) {
   const ids = new Set(p.camadas.map((c) => c.id));
   for (const [id, v] of vozes) {
     if (!ids.has(id)) {
+      v.voz?.player.dispose();
       v.parte?.dispose();
       v.inst.dispose();
       v.canal.dispose();
@@ -89,6 +93,18 @@ function sincronizarCamadas(p: Projeto) {
     v.canal.volume.value = c.volume;
     v.canal.mute = c.mudo;
     v.canal.solo = c.solo;
+    // voz original: liga/desliga sem mexer nas notas
+    const audio = c.voz ? lerAudio(c.audioId) : undefined;
+    if (v.voz && (!audio || v.voz.audioId !== c.audioId)) {
+      v.voz.player.unsync().dispose();
+      v.voz = undefined;
+    }
+    if (audio && c.audioId && !v.voz) {
+      const buf = Tone.ToneAudioBuffer.fromArray(audio.samples);
+      const player = new Tone.Player(buf).connect(v.canal);
+      player.sync().start(0);
+      v.voz = { audioId: c.audioId, player };
+    }
     v.parte?.dispose();
     const inst = v.inst;
     const eventos = notasDaCamada(c, p).map((nota) => ({ time: `${Math.round(nota.start * tr.PPQ)}i`, nota }));

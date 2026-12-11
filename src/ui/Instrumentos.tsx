@@ -33,6 +33,8 @@ export function Instrumentos() {
   const sel = useEstado((e) => e.projeto.camadas.find((c) => c.id === e.camadaSel));
   const atual = sel?.instrumento ?? padrao;
   return (
+    <>
+    <p class="rotulo">{sel ? <>Instrumento de <b>{sel.nome}</b> — toque na camada para soltar e escolher o da próxima</> : 'Instrumento da próxima gravação'}</p>
     <div class="chips" role="radiogroup" aria-label="Instrumento">
       {PERFIS.map((p) => (
         <button
@@ -47,6 +49,7 @@ export function Instrumentos() {
         </button>
       ))}
     </div>
+    </>
   );
 }
 

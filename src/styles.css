@@ -134,3 +134,25 @@ input[type='range'] { width: 100%; height: 36px; accent-color: var(--acento); }
 .segmentado button { flex: 1; background: none; border: none; border-radius: 10px; padding: 10px 4px; min-height: 44px; color: var(--txt2); font-weight: 600; }
 .segmentado button.on { background: var(--bg3); color: var(--txt); }
 .chips.wrap { flex-wrap: wrap; }
+
+/* loop e camadas */
+.loop { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.trava-loop { white-space: nowrap; }
+.camadas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.camada { background: var(--bg2); border: 1px solid var(--borda); border-radius: 14px; overflow: hidden; }
+.camada.sel { border-color: var(--cor); }
+.camada.muda .camada-nome { opacity: 0.5; }
+.camada-topo { display: flex; align-items: center; gap: 6px; padding: 6px; }
+.camada-nome { flex: 1; display: flex; align-items: center; gap: 8px; background: none; border: none; text-align: left; min-height: 44px; padding: 0 6px; min-width: 0; }
+.camada-nome .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.bolinha { width: 10px; height: 10px; border-radius: 50%; background: var(--cor); flex: 0 0 auto; }
+.mini { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--borda); background: var(--bg); font-weight: 800; color: var(--txt2); flex: 0 0 auto; }
+.mini.on { background: var(--bg3); color: var(--txt); border-color: var(--txt2); }
+.mini.solo { background: var(--amarelo); color: #000; }
+.mini.trava { border-color: var(--amarelo); }
+.camada-detalhe { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.acao.on { border-color: var(--ok); color: var(--ok); }
+.dica { font-size: 13px; color: var(--txt2); margin: 0; }
+.erro-txt { color: #ff8080; }
+.ok-txt { color: var(--ok); }
+.rotulo { margin: 0 0 -6px; } .rotulo b { color: var(--txt); }

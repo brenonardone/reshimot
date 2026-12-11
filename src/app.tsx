@@ -3,6 +3,7 @@ import * as Tone from 'tone';
 import { gravar } from './engine/sessao';
 import { get, set, setAjustes, useEstado } from './store/store';
 import { Estudio, atalhoGravar } from './ui/Estudio';
+import { ModalLatencia } from './ui/Loop';
 
 function Avisos() {
   const erro = useEstado((e) => e.erro);
@@ -51,6 +52,7 @@ function Modais() {
         </div>
       </div>
     );
+  if (modal.tipo === 'latencia') return <ModalLatencia />;
   return null;
 }
 

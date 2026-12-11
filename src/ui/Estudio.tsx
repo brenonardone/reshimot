@@ -1,8 +1,10 @@
 import { ESCALAS, NOMES_NOTAS } from '../midi/theory';
 import { parar, tocar } from '../engine/player';
 import { novoProjeto } from '../store/model';
-import { get, setAjustes, setProjeto, store, useEstado } from '../store/store';
+import { get, set, setAjustes, setProjeto, store, useEstado } from '../store/store';
 import { Instrumentos, VariosInstrumentos } from './Instrumentos';
+import { ListaCamadas } from './Camadas';
+import { ControleLoop } from './Loop';
 import type { ScaleId } from '../midi/types';
 import { BotaoGravar } from './BotaoGravar';
 import { ControleBpm } from './Bpm';
@@ -64,6 +66,7 @@ function TomEscala() {
 function Metronomo() {
   const met = useEstado((e) => e.ajustes.metronomo);
   const cont = useEstado((e) => e.ajustes.contagem);
+  const lat = useEstado((e) => e.ajustes.latenciaMs);
   return (
     <div class="linha">
       <button class={`toggle ${met ? 'on' : ''}`} onClick={() => setAjustes({ metronomo: !met })} aria-pressed={met}>
@@ -71,6 +74,9 @@ function Metronomo() {
       </button>
       <button class={`toggle ${cont ? 'on' : ''}`} onClick={() => setAjustes({ contagem: !cont })} aria-pressed={cont}>
         1-2-3-4 Contagem
+      </button>
+      <button class="toggle" style={{ flex: '0 0 auto' }} onClick={() => set({ modal: { tipo: 'latencia' } })} aria-label="Calibrar latência">
+        ⏱ {lat} ms
       </button>
     </div>
   );
@@ -83,6 +89,7 @@ function Resultado() {
   return (
     <section class="resultado">
       <PianoRoll />
+      <ListaCamadas />
       <div class="acoes">
         <button class="acao grande" disabled={fase !== 'pronto'} onClick={() => (tocando ? parar() : tocar())}>
           {tocando ? '■ Parar' : '▶ Tocar'}
@@ -115,6 +122,7 @@ export function Estudio() {
       </header>
       <ControleBpm />
       <Metronomo />
+      <ControleLoop />
       {temCamadas && <Resultado />}
       <div class="centro">
         <BotaoGravar pequeno={temCamadas} />

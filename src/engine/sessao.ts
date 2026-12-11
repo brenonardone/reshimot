@@ -7,6 +7,7 @@ import { get, set, setProjeto } from '../store/store';
 import type { Camada } from '../store/model';
 import { perfil } from '../profiles';
 import { iniciarAudio, iniciarTransporteEm, parar, pararTransporte, tocar, tocarClique } from './player';
+import { medirLatencia, type ResultadoLatencia } from '../audio/latencia';
 
 interface Sessao {
   tInicio: number;
@@ -157,4 +158,26 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
 
 function restaurarMudo(id: string) {
   setProjeto({ camadas: get().projeto.camadas.map((c) => (c.id === id ? { ...c, mudo: false } : c)) });
+}
+
+/**
+ * Calibração: toca 8 cliques pelo alto-falante e mede quando chegam no microfone.
+ * (Sem fones! O som precisa sair do aparelho e voltar pelo microfone.)
+ */
+export async function calibrarLatencia(): Promise<ResultadoLatencia | null> {
+  await iniciarAudio();
+  await gravador.abrir();
+  parar();
+  const synth = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 } }).toDestination();
+  const N = 8;
+  const passo = 0.5;
+  const t0 = Tone.now() + 0.4;
+  const rel = Array.from({ length: N }, (_, i) => 0.1 + i * passo);
+  gravador.iniciar();
+  rel.forEach((r) => synth.triggerAttackRelease(2000, 0.02, t0 + r));
+  const fim = t0 + rel[N - 1] + 0.6;
+  await new Promise((r) => setTimeout(r, (fim - Tone.now() + 0.15) * 1000));
+  const audio = gravador.parar(t0, fim);
+  synth.dispose();
+  return medirLatencia(audio, gravador.sampleRate, rel);
 }
