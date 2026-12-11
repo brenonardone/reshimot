@@ -1,11 +1,20 @@
 import { createStore } from 'zustand/vanilla';
 import { useEffect, useState } from 'preact/hooks';
 import { novoProjeto, type Ajustes, type Camada, type Projeto } from './model';
+import type { ScaleId } from '../midi/types';
 
 export type Fase = 'pronto' | 'contagem' | 'gravando' | 'convertendo';
 export type Tela = 'estudio' | 'biblioteca' | 'ajustes';
 
 export type Modal = { tipo: 'fones'; substituir?: string } | { tipo: 'latencia' } | { tipo: 'renomear' };
+
+export interface Deteccao {
+  bpm: number;
+  /** Segundos do áudio que viraram a batida 0. */
+  offset: number;
+  tom: { key: number; scale: ScaleId } | null;
+  anterior: { bpm: number; key: number; scale: ScaleId };
+}
 
 export interface Estado {
   tela: Tela;
@@ -26,6 +35,8 @@ export interface Estado {
   /** O projeto atual já existe na biblioteca (salva sozinho a cada mudança). */
   salvo: boolean;
   podeDesfazer: boolean;
+  /** Resultado da detecção automática de BPM/tom (aviso com ½×, 2×, desfazer). */
+  deteccao: Deteccao | null;
 }
 
 const AJUSTES_KEY = 'solfejo:ajustes';
@@ -64,6 +75,7 @@ export const store = createStore<Estado>(() => ({
   modal: null,
   salvo: false,
   podeDesfazer: false,
+  deteccao: null,
 }));
 
 /** Hook Preact: re-renderiza quando o valor selecionado muda. */

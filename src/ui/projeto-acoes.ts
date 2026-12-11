@@ -42,6 +42,7 @@ export function novaIdeia() {
     camadaSel: null,
     sujo: false,
     salvo: false,
+    deteccao: null,
     tela: 'estudio',
   });
 }
@@ -51,7 +52,7 @@ export async function abrir(id: string) {
   parar();
   const p = await carregarProjeto(id);
   if (!p) return set({ erro: 'Ideia não encontrada.' });
-  store.setState({ projeto: p, camadaSel: p.camadas[0]?.id ?? null, salvo: true, sujo: false, tela: 'estudio' });
+  store.setState({ projeto: p, camadaSel: p.camadas[0]?.id ?? null, salvo: true, sujo: false, deteccao: null, tela: 'estudio' });
 }
 
 /** Regerar: cria uma cópia para testar outro instrumento ou groove sem perder o original. */
@@ -68,7 +69,7 @@ export async function regerar(id: string) {
   };
   await salvarProjeto(copia);
   parar();
-  store.setState({ projeto: copia, camadaSel: copia.camadas[0]?.id ?? null, salvo: true, sujo: false, tela: 'estudio' });
+  store.setState({ projeto: copia, camadaSel: copia.camadas[0]?.id ?? null, salvo: true, sujo: false, deteccao: null, tela: 'estudio' });
   set({ aviso: 'Variação criada: troque instrumento ou groove à vontade.' });
 }
 

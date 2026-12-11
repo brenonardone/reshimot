@@ -1,4 +1,5 @@
-import { ESCALAS, NOMES_NOTAS } from '../midi/theory';
+import { ESCALAS, NOMES_NOTAS, nomeTom } from '../midi/theory';
+import { ajustarDeteccao } from '../engine/sessao';
 import { parar, tocar } from '../engine/player';
 import { set, setAjustes, setProjeto, useEstado } from '../store/store';
 import { compartilhar, novaIdeia, salvar } from './projeto-acoes';
@@ -77,6 +78,36 @@ function Metronomo() {
   );
 }
 
+function BannerDeteccao() {
+  const d = useEstado((e) => e.deteccao);
+  if (!d) return null;
+  return (
+    <div class="deteccao" role="status">
+      <span>
+        🔎 Detectei <b>{d.bpm} BPM</b>
+        {d.tom && (
+          <>
+            {' '}
+            · <b>{nomeTom(d.tom.key, d.tom.scale)}</b>
+          </>
+        )}
+      </span>
+      <button class="mini" aria-label="Metade do BPM" onClick={() => ajustarDeteccao('metade')}>
+        ½×
+      </button>
+      <button class="mini" aria-label="Dobro do BPM" onClick={() => ajustarDeteccao('dobro')}>
+        2×
+      </button>
+      <button class="mini" aria-label="Desfazer detecção" onClick={() => ajustarDeteccao('desfazer')}>
+        ↶
+      </button>
+      <button class="mini" aria-label="Fechar" onClick={() => set({ deteccao: null })}>
+        ✕
+      </button>
+    </div>
+  );
+}
+
 function Acoes() {
   const tocando = useEstado((e) => e.tocando);
   const fase = useEstado((e) => e.fase);
@@ -140,6 +171,7 @@ export function Estudio() {
       </header>
       {temCamadas && <TagsProjeto />}
       <ControleBpm />
+      <BannerDeteccao />
       {temCamadas && (
         <>
           <PianoRoll />

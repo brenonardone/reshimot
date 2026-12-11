@@ -2,6 +2,7 @@ import * as Tone from 'tone';
 import { gravador, ErroMicrofone } from '../audio/recorder';
 import { ataquesParaBatidas, detectarMelodia, paraBatidas } from '../audio/detect';
 import { detectarAtaques } from '../audio/onsets';
+import { detectarBpm, detectarTom } from '../audio/analise';
 import { novoId } from '../audio/dsp';
 import { guardarAudio } from '../store/audios';
 import { get, set, setProjeto } from '../store/store';
@@ -127,8 +128,22 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
   // detecta as duas coisas: assim dá para trocar entre bateria e instrumentos melódicos depois
   const ataques = detectarAtaques(audio, sr);
   const det = await detectarMelodia(audio, sr, ehBateria ? 'yin' : aj.detector, (x) => set({ progresso: x }));
-  const notas = paraBatidas(det.notas, p.bpm, 0);
-  const hits = ataquesParaBatidas(ataques, p.bpm, 0);
+  // Cantou sem metrônomo na 1ª camada? Detecta BPM e tom e alinha o tempo 1 ao primeiro ataque.
+  const outras = p.camadas.filter((c) => c.id !== s.substituir);
+  let bpm = p.bpm;
+  let offset = 0;
+  let tom: ReturnType<typeof detectarTom> = null;
+  const auto = !aj.metronomo && aj.autoDetectar && !outras.length && !p.travarLoop;
+  if (auto) {
+    const andamento = detectarBpm(ehBateria ? ataques.map((a) => a.t) : det.notas.map((n) => n.inicio));
+    if (andamento) {
+      bpm = Math.max(40, Math.min(240, andamento.bpm));
+      offset = andamento.offset;
+    }
+    if (!ehBateria) tom = detectarTom(det.notas.map((n) => ({ pitch: n.pitch, dur: n.fim - n.inicio })));
+  }
+  const notas = paraBatidas(det.notas, bpm, offset);
+  const hits = ataquesParaBatidas(ataques, bpm, offset);
   if (ehBateria ? !hits.length : !notas.length) {
     set({
       erro: ehBateria
@@ -151,17 +166,21 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
     solo: antiga?.solo ?? false,
     travada: false,
     audioId,
-    bpmGravacao: p.bpm,
+    bpmGravacao: bpm,
     voz: false,
   };
   const camadas = antiga ? p.camadas.map((c) => (c.id === antiga.id ? camada : c)) : [...p.camadas, camada];
   let compassos = p.compassos;
   if (!s.fixo) {
-    const fim = Math.max(...(ehBateria ? hits : notas).map((n) => n.start + n.dur));
-    compassos = Math.max(1, Math.min(64, Math.ceil(fim / p.compasso - 0.02)));
+    compassos = compassosPara(ehBateria ? hits : notas, p.compasso);
   }
-  setProjeto({ camadas, compassos, nome: p.nome || nomeAutomatico() });
-  set({ camadaSel: camada.id, aviso: det.aviso ?? null });
+  const mudTom = tom ? { key: tom.key, scale: tom.scale } : {};
+  setProjeto({ camadas, compassos, bpm, ...mudTom, nome: p.nome || nomeAutomatico() });
+  set({
+    camadaSel: camada.id,
+    aviso: det.aviso ?? null,
+    deteccao: auto && (bpm !== p.bpm || tom) ? { bpm, offset, tom: tom ? { key: tom.key, scale: tom.scale } : null, anterior: { bpm: p.bpm, key: p.key, scale: p.scale } } : null,
+  });
   await tocar();
 }
 
@@ -189,4 +208,43 @@ export async function calibrarLatencia(): Promise<ResultadoLatencia | null> {
   const audio = gravador.parar(t0, fim);
   synth.dispose();
   return medirLatencia(audio, gravador.sampleRate, rel);
+}
+
+function compassosPara(itens: { start: number; dur: number }[], compasso: number): number {
+  const fim = Math.max(0, ...itens.map((n) => n.start + n.dur));
+  return Math.max(1, Math.min(64, Math.ceil(fim / compasso - 0.02)));
+}
+
+/** Ajusta o resultado da detecção: ½× ou 2× no BPM, ou desfazer (volta ao BPM/tom anteriores). */
+export function ajustarDeteccao(acao: 'metade' | 'dobro' | 'desfazer') {
+  const { deteccao: d, projeto: p } = get();
+  if (!d) return;
+  // batida_nova = (seg − offset)·bpm/60 → transformação linear a·b + c
+  let a: number, c: number, bpm: number;
+  if (acao === 'desfazer') {
+    a = d.anterior.bpm / p.bpm;
+    c = (d.offset * d.anterior.bpm) / 60;
+    bpm = d.anterior.bpm;
+  } else {
+    const f = acao === 'metade' ? 0.5 : 2;
+    bpm = Math.round(p.bpm * f);
+    if (bpm < 40 || bpm > 240) return set({ aviso: 'Fora da faixa de 40 a 240 BPM.' });
+    a = f;
+    c = 0;
+  }
+  const camadas = p.camadas.map((cam) => ({
+    ...cam,
+    bpmGravacao: bpm,
+    notas: cam.notas.map((n) => ({ ...n, start: Math.max(0, n.start * a + c), dur: n.dur * a })),
+    hits: cam.hits.map((h) => ({ ...h, start: Math.max(0, h.start * a + c) })),
+  }));
+  const ehBat = camadas[0] && perfil(camadas[0].instrumento).bateria;
+  const compassos = compassosPara(camadas.flatMap((x): { start: number; dur: number }[] => (ehBat ? x.hits : x.notas)), p.compasso);
+  if (acao === 'desfazer') {
+    setProjeto({ camadas, bpm, compassos, key: d.anterior.key, scale: d.anterior.scale });
+    set({ deteccao: null });
+  } else {
+    setProjeto({ camadas, bpm, compassos });
+    set({ deteccao: { ...d, bpm } });
+  }
 }
