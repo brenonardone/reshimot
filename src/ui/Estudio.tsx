@@ -8,6 +8,31 @@ import { BotaoGravar } from './BotaoGravar';
 import { ControleBpm } from './Bpm';
 import { PianoRoll } from './PianoRoll';
 import { baixarMidi } from './acoes';
+import { PainelGroove, PainelQuantizacao } from './Groove';
+import { useState } from 'preact/hooks';
+
+type Aba = 'groove' | 'grade';
+const ABAS: [Aba, string][] = [
+  ['groove', 'Groove'],
+  ['grade', 'Grade e escala'],
+];
+
+function Paineis() {
+  const [aba, setAba] = useState<Aba>('groove');
+  return (
+    <>
+      <div class="abas" role="tablist">
+        {ABAS.map(([id, nome]) => (
+          <button role="tab" aria-selected={aba === id} class={aba === id ? 'on' : ''} onClick={() => setAba(id)}>
+            {nome}
+          </button>
+        ))}
+      </div>
+      {aba === 'groove' && <PainelGroove />}
+      {aba === 'grade' && <PainelQuantizacao />}
+    </>
+  );
+}
 
 export function novaIdeia() {
   parar();
@@ -86,6 +111,7 @@ function Resultado() {
           ⬇ Baixar .mid
         </button>
       </div>
+      <Paineis />
     </section>
   );
 }

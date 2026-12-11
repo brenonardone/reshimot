@@ -109,3 +109,27 @@ select, input[type='text'], input[type='search'] {
   align-items: center; justify-content: center; gap: 18px; font-size: 20px; font-weight: 700;
 }
 .atalho-gravar span { font-size: 120px; color: var(--rec); line-height: 1; }
+
+/* painéis (groove, quantização, dinâmica) */
+.painel { background: var(--bg2); border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.abas { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.abas button { flex: 1 0 auto; background: none; border: none; border-bottom: 2px solid transparent; color: var(--txt2); padding: 10px 8px; font-weight: 600; }
+.abas button.on { color: var(--txt); border-bottom-color: var(--acento); }
+.shuffle-linha { display: flex; gap: 8px; }
+.shuffle {
+  flex: 1; min-height: 76px; border-radius: var(--raio); border: 2px solid var(--amarelo); background: #2a2412; color: var(--amarelo);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.shuffle small { letter-spacing: 3px; font-weight: 800; font-size: 12px; }
+.shuffle b { font-size: 22px; color: var(--txt); }
+.shuffle .pontos { display: flex; gap: 5px; }
+.shuffle .pontos i { width: 7px; height: 7px; border-radius: 50%; background: #5a4c22; }
+.shuffle .pontos i.on { background: var(--amarelo); }
+.surpresa { flex: 0 0 76px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--bg3); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.surpresa span { font-size: 26px; }
+.slider { display: flex; flex-direction: column; gap: 6px; color: var(--txt2); font-size: 14px; }
+.slider b { color: var(--txt); }
+input[type='range'] { width: 100%; height: 36px; accent-color: var(--acento); }
+.segmentado { display: flex; background: var(--bg); border-radius: 12px; padding: 3px; gap: 3px; }
+.segmentado button { flex: 1; background: none; border: none; border-radius: 10px; padding: 10px 4px; min-height: 44px; color: var(--txt2); font-weight: 600; }
+.segmentado button.on { background: var(--bg3); color: var(--txt); }

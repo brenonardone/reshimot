@@ -1,3 +1,4 @@
+import { ajustarAEscala, GRADES } from './theory';
 import type { MidiNote, Profile, RawNote, RenderSettings } from './types';
 
 /** Converte ms em batidas no andamento dado. */
@@ -24,8 +25,8 @@ export const clampVel = (v: number) => Math.max(1, Math.min(127, Math.round(v)))
 export function aplicarAltura(notes: RawNote[], prof: Profile, s: RenderSettings): MidiNote[] {
   const rmsMax = Math.max(1e-9, ...notes.map((n) => n.rms));
   return notes.map((n) => {
-    const base = Math.round(n.pitch);
-    void s;
+    // "Ajustar à escala": a nota desafinada vai para o grau da escala mais próximo
+    const base = !n.manual && s.ajustarEscala ? ajustarAEscala(n.pitch, s.key, s.scale) : Math.round(n.pitch);
     return {
       id: n.id,
       pitch: dobrarNaFaixa(base + prof.oitava * 12, prof.faixa),
@@ -82,17 +83,56 @@ export function aplicarLegato(notes: MidiNote[]): MidiNote[] {
   });
 }
 
+/** Quantização com força 0–1 (início e fim puxados para a grade). */
+export function quantizar(notes: MidiNote[], grade: number, forca: number): MidiNote[] {
+  if (grade <= 0 || forca <= 0) return notes;
+  const q = (t: number) => t + (Math.round(t / grade) * grade - t) * forca;
+  return notes.map((n) => {
+    const ini = Math.max(0, q(n.start));
+    let fim = q(n.start + n.dur);
+    // nota curta não pode sumir: mantém pelo menos meia grade (com força total, uma grade)
+    const min = grade * (forca >= 0.999 ? 1 : 0.5);
+    if (fim - ini < min) fim = ini + Math.max(min * forca, Math.min(n.dur, min));
+    return { ...n, start: ini, dur: fim - ini };
+  });
+}
+
+/**
+ * Swing: atrasa as colcheias (ou semicolcheias) de contratempo.
+ * `swing` = % do par ocupado pela 1ª nota (50 = reto, 66 ≈ tercina/shuffle).
+ * É um "warp" contínuo do tempo, então durações também acompanham.
+ */
+export function aplicarSwing(t: number, swing: number, swingGrade: 8 | 16): number {
+  if (Math.abs(swing - 50) < 1e-6) return t;
+  const par = swingGrade === 16 ? 0.5 : 1; // um par de colcheias = 1 batida
+  const s = swing / 100;
+  const k = Math.floor(t / par + 1e-9);
+  const f = t / par - k;
+  const g = f < 0.5 ? (f / 0.5) * s : s + ((f - 0.5) / 0.5) * (1 - s);
+  return (k + g) * par;
+}
+
+export function swingNotas(notes: MidiNote[], swing: number, swingGrade: 8 | 16): MidiNote[] {
+  if (Math.abs(swing - 50) < 1e-6) return notes;
+  return notes.map((n) => {
+    const a = aplicarSwing(n.start, swing, swingGrade);
+    const b = aplicarSwing(n.start + n.dur, swing, swingGrade);
+    return { ...n, start: a, dur: Math.max(0.02, b - a) };
+  });
+}
+
 export interface RenderOpts {
   /** Sem swing e humanização (usado pelo piano roll para editar na grade). */
   semGroove?: boolean;
 }
 
 /** Pipeline completo: voz detectada → notas MIDI do instrumento. Função pura. */
-export function renderizar(notes: RawNote[], prof: Profile, s: RenderSettings, _opts: RenderOpts = {}): MidiNote[] {
+export function renderizar(notes: RawNote[], prof: Profile, s: RenderSettings, opts: RenderOpts = {}): MidiNote[] {
   let out = aplicarAltura(notes, prof, s);
   const minBat = msParaBatidas(prof.notaMinimaMs, s.bpm);
   out = out.filter((n) => n.dur >= minBat);
   out = juntarProximas(out, msParaBatidas(prof.juntarMs, s.bpm));
+  out = quantizar(out, GRADES[s.grade].batidas, s.forca);
   out = limitarPolifonia(out, prof.polifonia);
   if (prof.legato) out = aplicarLegato(out);
   out = out.map((n) => ({
@@ -100,5 +140,6 @@ export function renderizar(notes: RawNote[], prof: Profile, s: RenderSettings, _
     dur: Math.max(0.02, n.dur * prof.gate),
     velocity: clampVel(n.velocity + prof.velocityExtra),
   }));
+  if (!opts.semGroove) out = swingNotas(out, s.swing, s.swingGrade);
   return out.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
 }
