@@ -1,0 +1,19 @@
+{
+  "id": "orgao",
+  "nome": "Órgão",
+  "categoria": "Teclas",
+  "cor": "#c49bff",
+  "program": 16,
+  "oitava": 0,
+  "faixa": [
+    36,
+    96
+  ],
+  "polifonia": 8,
+  "legato": true,
+  "notaMinimaMs": 80,
+  "juntarMs": 120,
+  "gate": 1,
+  "velocityExtra": -6,
+  "timbre": "orgao"
+}

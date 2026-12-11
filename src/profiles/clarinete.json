@@ -1,0 +1,19 @@
+{
+  "id": "clarinete",
+  "nome": "Clarinete",
+  "categoria": "Sopros",
+  "cor": "#48cae4",
+  "program": 71,
+  "oitava": 0,
+  "faixa": [
+    50,
+    91
+  ],
+  "polifonia": 1,
+  "legato": true,
+  "notaMinimaMs": 80,
+  "juntarMs": 100,
+  "gate": 1,
+  "velocityExtra": 0,
+  "timbre": "clarinete"
+}

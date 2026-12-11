@@ -56,6 +56,8 @@ export interface Projeto {
 
 export interface Ajustes {
   metronomo: boolean;
+  /** Metrônomo sem som: só pisca a tela (para gravar sem fone). */
+  silencioso: boolean;
   vibrar: boolean;
   contagem: boolean;
   latenciaMs: number;

@@ -1,0 +1,19 @@
+{
+  "id": "marimba",
+  "nome": "Marimba",
+  "categoria": "Percussão",
+  "cor": "#bc6c25",
+  "program": 12,
+  "oitava": 0,
+  "faixa": [
+    45,
+    96
+  ],
+  "polifonia": 4,
+  "legato": false,
+  "notaMinimaMs": 40,
+  "juntarMs": 0,
+  "gate": 0.6,
+  "velocityExtra": 4,
+  "timbre": "marimba"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "synth-baixo",
+  "nome": "Synth baixo",
+  "categoria": "Graves",
+  "cor": "#ff6b6b",
+  "program": 38,
+  "oitava": -2,
+  "faixa": [
+    24,
+    60
+  ],
+  "polifonia": 1,
+  "legato": false,
+  "notaMinimaMs": 60,
+  "juntarMs": 0,
+  "gate": 0.75,
+  "velocityExtra": 8,
+  "timbre": "synthbaixo"
+}

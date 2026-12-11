@@ -64,7 +64,8 @@ export interface Profile {
   /** Mapa de peças para notas GM (canal 10). */
   mapaBateria?: Partial<Record<DrumKind, number>>;
   cor: string;
-  emoji: string;
+  /** Grupo na tela (Teclas, Cordas, Graves…). */
+  categoria: string;
 }
 
 export type ScaleId =

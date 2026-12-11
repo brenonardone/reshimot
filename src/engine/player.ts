@@ -42,9 +42,24 @@ export function somClique(): Tone.Synth {
   return clique;
 }
 
+/** Metrônomo silencioso: um clarão na tela a cada tempo (mais forte no tempo 1). */
+function piscarTela(forte: boolean) {
+  let el = document.getElementById('pisca');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'pisca';
+    el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(el);
+  }
+  el.className = forte ? 'forte' : 'fraco';
+  void el.offsetWidth; // reinicia a animação
+  el.classList.add('on');
+}
+
 /** Toca um clique de metrônomo no tempo absoluto `t` (forte = tempo 1). */
 export function tocarClique(t: number, forte: boolean, vibrar = get().ajustes.vibrar) {
-  somClique().triggerAttackRelease(forte ? 1760 : 1100, 0.03, t, forte ? 1 : 0.6);
+  if (!get().ajustes.silencioso) somClique().triggerAttackRelease(forte ? 1760 : 1100, 0.03, t, forte ? 1 : 0.6);
+  else Tone.getDraw().schedule(() => piscarTela(forte), t);
   if (vibrar && 'vibrate' in navigator) Tone.getDraw().schedule(() => navigator.vibrate?.(forte ? 40 : 20), t);
 }
 

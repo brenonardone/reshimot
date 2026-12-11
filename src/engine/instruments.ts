@@ -11,8 +11,10 @@ export interface Instrumento {
 
 const hz = (m: number) => Tone.Frequency(m, 'midi').toFrequency();
 
-function poli(opts: Record<string, unknown>, efeitos: Tone.ToneAudioNode[] = [], vol = -8): Instrumento {
-  const s = new Tone.PolySynth(Tone.Synth, opts as never);
+type Voz = typeof Tone.Synth | typeof Tone.FMSynth | typeof Tone.AMSynth;
+
+function poli(opts: Record<string, unknown>, efeitos: Tone.ToneAudioNode[] = [], vol = -8, voz: Voz = Tone.Synth): Instrumento {
+  const s = new Tone.PolySynth(voz as typeof Tone.Synth, opts as never);
   s.maxPolyphony = 24;
   s.volume.value = vol;
   const saida = new Tone.Gain(1);
@@ -115,6 +117,138 @@ export function criarInstrumento(prof: Profile): Instrumento {
     }
     case 'bateria':
       return bateria(prof);
+    case 'epiano':
+      return poli(
+        { harmonicity: 1, modulationIndex: 3.5, oscillator: { type: 'sine' }, modulation: { type: 'sine' },
+          envelope: { attack: 0.002, decay: 1.6, sustain: 0.15, release: 0.9 }, modulationEnvelope: { attack: 0.002, decay: 0.6, sustain: 0.1, release: 0.5 } },
+        [new Tone.Tremolo(4, 0.25).start()],
+        -10,
+        Tone.FMSynth,
+      );
+    case 'orgao':
+      return poli(
+        { oscillator: { type: 'custom', partials: [1, 0.7, 0.45, 0, 0.3, 0, 0.15, 0.1] } as never, envelope: { attack: 0.01, decay: 0.05, sustain: 1, release: 0.08 } },
+        [new Tone.Chorus(6, 2, 0.3).start()],
+        -16,
+      );
+    case 'acordeao':
+      return poli(
+        { oscillator: { type: 'fatsquare', count: 2, spread: 14 } as never, envelope: { attack: 0.05, decay: 0.1, sustain: 0.9, release: 0.12 } },
+        [new Tone.Filter(2400, 'lowpass')],
+        -20,
+      );
+    case 'violao':
+      return poli(
+        { oscillator: { type: 'fmtriangle', harmonicity: 3, modulationIndex: 0.8 } as never, envelope: { attack: 0.002, decay: 1.3, sustain: 0, release: 0.5 } },
+        [new Tone.Filter(3200, 'lowpass')],
+        -9,
+      );
+    case 'harpa':
+      return poli(
+        { oscillator: { type: 'custom', partials: [1, 0.35, 0.15, 0.05] } as never, envelope: { attack: 0.003, decay: 2.2, sustain: 0, release: 1.2 } },
+        [],
+        -9,
+      );
+    case 'arco': {
+      const s = new Tone.MonoSynth({
+        oscillator: { type: 'sawtooth' },
+        envelope: { attack: 0.09, decay: 0.2, sustain: 0.9, release: 0.25 },
+        filterEnvelope: { attack: 0.12, decay: 0.3, sustain: 0.7, release: 0.3, baseFrequency: 500, octaves: 2.5 },
+      });
+      s.portamento = 0.04;
+      s.volume.value = -12;
+      return mono(s, [new Tone.Vibrato(5.8, 0.12)]);
+    }
+    case 'cordas':
+      return poli(
+        { oscillator: { type: 'fatsawtooth', count: 3, spread: 22 } as never, envelope: { attack: 0.22, decay: 0.3, sustain: 0.85, release: 0.9 } },
+        [new Tone.Filter(2200, 'lowpass')],
+        -18,
+      );
+    case 'contrabaixo': {
+      const s = new Tone.MonoSynth({
+        oscillator: { type: 'triangle' },
+        envelope: { attack: 0.004, decay: 0.6, sustain: 0.15, release: 0.15 },
+        filterEnvelope: { attack: 0.002, decay: 0.15, sustain: 0.3, release: 0.2, baseFrequency: 150, octaves: 2 },
+      });
+      s.volume.value = -2;
+      return mono(s);
+    }
+    case 'synthbaixo': {
+      const s = new Tone.MonoSynth({
+        oscillator: { type: 'sawtooth' },
+        envelope: { attack: 0.003, decay: 0.2, sustain: 0.6, release: 0.08 },
+        filter: { Q: 6, type: 'lowpass', rolloff: -24 },
+        filterEnvelope: { attack: 0.002, decay: 0.18, sustain: 0.15, release: 0.1, baseFrequency: 70, octaves: 4 },
+      });
+      s.volume.value = -8;
+      return mono(s);
+    }
+    case 'metais': {
+      const s = new Tone.MonoSynth({
+        oscillator: { type: 'sawtooth' },
+        envelope: { attack: 0.04, decay: 0.15, sustain: 0.8, release: 0.12 },
+        filterEnvelope: { attack: 0.06, decay: 0.25, sustain: 0.55, release: 0.15, baseFrequency: 250, octaves: 3.8 },
+      });
+      s.portamento = 0.02;
+      s.volume.value = -11;
+      return mono(s);
+    }
+    case 'flauta': {
+      const s = new Tone.MonoSynth({
+        oscillator: { type: 'custom', partials: [1, 0.12, 0.05] } as never,
+        envelope: { attack: 0.06, decay: 0.1, sustain: 0.9, release: 0.15 },
+        filterEnvelope: { attack: 0.05, decay: 0.1, sustain: 1, release: 0.1, baseFrequency: 3000, octaves: 1 },
+      });
+      s.portamento = 0.03;
+      s.volume.value = -6;
+      return mono(s, [new Tone.Vibrato(5, 0.06)]);
+    }
+    case 'clarinete': {
+      const s = new Tone.MonoSynth({
+        oscillator: { type: 'square' },
+        envelope: { attack: 0.04, decay: 0.1, sustain: 0.85, release: 0.12 },
+        filterEnvelope: { attack: 0.05, decay: 0.2, sustain: 0.6, release: 0.1, baseFrequency: 600, octaves: 1.6 },
+      });
+      s.volume.value = -14;
+      return mono(s);
+    }
+    case 'lead': {
+      const s = new Tone.MonoSynth({
+        oscillator: { type: 'sawtooth' },
+        envelope: { attack: 0.005, decay: 0.2, sustain: 0.7, release: 0.15 },
+        filter: { Q: 3, type: 'lowpass', rolloff: -24 },
+        filterEnvelope: { attack: 0.005, decay: 0.3, sustain: 0.5, release: 0.2, baseFrequency: 600, octaves: 3 },
+      });
+      s.portamento = 0.05;
+      s.volume.value = -14;
+      return mono(s, [new Tone.FeedbackDelay('8n', 0.2)]);
+    }
+    case 'coral':
+      return poli(
+        { oscillator: { type: 'fattriangle', count: 3, spread: 18 } as never, envelope: { attack: 0.3, decay: 0.3, sustain: 0.8, release: 1 } },
+        [new Tone.Filter({ frequency: 900, type: 'bandpass', Q: 0.8 }), new Tone.Chorus(1.5, 3, 0.6).start()],
+        -10,
+      );
+    case 'marimba':
+      return poli(
+        { oscillator: { type: 'custom', partials: [1, 0, 0, 0.25] } as never, envelope: { attack: 0.001, decay: 0.45, sustain: 0, release: 0.3 } },
+        [],
+        -6,
+      );
+    case 'vibrafone':
+      return poli(
+        { oscillator: { type: 'custom', partials: [1, 0, 0, 0.1] } as never, envelope: { attack: 0.002, decay: 2.5, sustain: 0, release: 1.5 } },
+        [new Tone.Tremolo(5, 0.35).start()],
+        -8,
+      );
+    case 'glock':
+      return poli(
+        { harmonicity: 3.5, modulationIndex: 2, envelope: { attack: 0.001, decay: 1.4, sustain: 0, release: 1 }, modulationEnvelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.3 } },
+        [],
+        -12,
+        Tone.FMSynth,
+      );
     case 'piano':
     default:
       return poli(

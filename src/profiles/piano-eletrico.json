@@ -1,0 +1,19 @@
+{
+  "id": "piano-eletrico",
+  "nome": "Piano elétrico",
+  "categoria": "Teclas",
+  "cor": "#8fb3ff",
+  "program": 4,
+  "oitava": 0,
+  "faixa": [
+    28,
+    103
+  ],
+  "polifonia": 8,
+  "legato": false,
+  "notaMinimaMs": 60,
+  "juntarMs": 0,
+  "gate": 0.95,
+  "velocityExtra": 0,
+  "timbre": "epiano"
+}

@@ -1,7 +1,19 @@
 {
-  "id": "baixo", "nome": "Baixo", "emoji": "🎸", "cor": "#ff8a5c",
-  "program": 33, "oitava": -2, "faixa": [28, 55],
-  "polifonia": 1, "legato": false,
-  "notaMinimaMs": 70, "juntarMs": 0, "gate": 0.8, "velocityExtra": 6,
-  "timbre": "baixo"
+  "id": "baixo",
+  "nome": "Baixo",
+  "cor": "#ff8a5c",
+  "program": 33,
+  "oitava": -2,
+  "faixa": [
+    28,
+    55
+  ],
+  "polifonia": 1,
+  "legato": false,
+  "notaMinimaMs": 70,
+  "juntarMs": 0,
+  "gate": 0.8,
+  "velocityExtra": 6,
+  "timbre": "baixo",
+  "categoria": "Graves"
 }

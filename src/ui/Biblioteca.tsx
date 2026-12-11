@@ -83,7 +83,7 @@ export function Biblioteca() {
                   {data(p.criadoEm)} · {p.bpm} BPM · {nomeTom(p.key, p.scale)}
                 </span>
                 <span class="meta">
-                  {instrumentos.map((i) => perfil(i).emoji).join(' ')} {p.camadas.length} camada{p.camadas.length === 1 ? '' : 's'}
+                  {instrumentos.map((i) => perfil(i).nome).join(', ')} · {p.camadas.length} camada{p.camadas.length === 1 ? '' : 's'}
                   {p.tags.map((t) => (
                     <i class="tag">#{t}</i>
                   ))}

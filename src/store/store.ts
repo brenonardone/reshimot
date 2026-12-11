@@ -43,6 +43,7 @@ const AJUSTES_KEY = 'solfejo:ajustes';
 
 const ajustesPadrao: Ajustes = {
   metronomo: true,
+  silencioso: false,
   vibrar: true,
   contagem: true,
   latenciaMs: 0,

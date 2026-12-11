@@ -1,0 +1,19 @@
+{
+  "id": "flauta",
+  "nome": "Flauta",
+  "categoria": "Sopros",
+  "cor": "#90e0ef",
+  "program": 73,
+  "oitava": 1,
+  "faixa": [
+    60,
+    96
+  ],
+  "polifonia": 1,
+  "legato": true,
+  "notaMinimaMs": 80,
+  "juntarMs": 100,
+  "gate": 1,
+  "velocityExtra": -2,
+  "timbre": "flauta"
+}

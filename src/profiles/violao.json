@@ -1,0 +1,19 @@
+{
+  "id": "violao",
+  "nome": "Violão",
+  "categoria": "Cordas",
+  "cor": "#ffbf69",
+  "program": 24,
+  "oitava": 0,
+  "faixa": [
+    40,
+    84
+  ],
+  "polifonia": 6,
+  "legato": false,
+  "notaMinimaMs": 60,
+  "juntarMs": 0,
+  "gate": 0.95,
+  "velocityExtra": 4,
+  "timbre": "violao"
+}

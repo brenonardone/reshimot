@@ -1,7 +1,19 @@
 {
-  "id": "guitarra", "nome": "Guitarra", "emoji": "🎸", "cor": "#ffd166",
-  "program": 29, "oitava": 0, "faixa": [40, 88],
-  "polifonia": 6, "legato": false,
-  "notaMinimaMs": 60, "juntarMs": 0, "gate": 0.9, "velocityExtra": 14,
-  "timbre": "guitarra"
+  "id": "guitarra",
+  "nome": "Guitarra",
+  "cor": "#ffd166",
+  "program": 29,
+  "oitava": 0,
+  "faixa": [
+    40,
+    88
+  ],
+  "polifonia": 6,
+  "legato": false,
+  "notaMinimaMs": 60,
+  "juntarMs": 0,
+  "gate": 0.9,
+  "velocityExtra": 14,
+  "timbre": "guitarra",
+  "categoria": "Cordas"
 }

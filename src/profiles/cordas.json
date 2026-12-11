@@ -1,0 +1,19 @@
+{
+  "id": "cordas",
+  "nome": "Orquestra de cordas",
+  "categoria": "Cordas",
+  "cor": "#f4a261",
+  "program": 48,
+  "oitava": 0,
+  "faixa": [
+    28,
+    96
+  ],
+  "polifonia": 8,
+  "legato": true,
+  "notaMinimaMs": 120,
+  "juntarMs": 200,
+  "gate": 1,
+  "velocityExtra": -6,
+  "timbre": "cordas"
+}

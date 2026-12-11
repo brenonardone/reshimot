@@ -1,0 +1,19 @@
+{
+  "id": "violino",
+  "nome": "Violino",
+  "categoria": "Cordas",
+  "cor": "#ff9f80",
+  "program": 40,
+  "oitava": 0,
+  "faixa": [
+    55,
+    100
+  ],
+  "polifonia": 1,
+  "legato": true,
+  "notaMinimaMs": 90,
+  "juntarMs": 100,
+  "gate": 1,
+  "velocityExtra": 0,
+  "timbre": "arco"
+}

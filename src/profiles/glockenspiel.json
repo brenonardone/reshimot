@@ -1,0 +1,19 @@
+{
+  "id": "glockenspiel",
+  "nome": "Glockenspiel",
+  "categoria": "Percussão",
+  "cor": "#caf0f8",
+  "program": 9,
+  "oitava": 2,
+  "faixa": [
+    72,
+    108
+  ],
+  "polifonia": 4,
+  "legato": false,
+  "notaMinimaMs": 40,
+  "juntarMs": 0,
+  "gate": 0.6,
+  "velocityExtra": 0,
+  "timbre": "glock"
+}

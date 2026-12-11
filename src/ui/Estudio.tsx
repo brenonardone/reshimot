@@ -65,10 +65,20 @@ function Metronomo() {
   const met = useEstado((e) => e.ajustes.metronomo);
   const cont = useEstado((e) => e.ajustes.contagem);
   const lat = useEstado((e) => e.ajustes.latenciaMs);
+  const sil = useEstado((e) => e.ajustes.silencioso);
   return (
     <div class="linha">
       <button class={`toggle ${met ? 'on' : ''}`} onClick={() => setAjustes({ metronomo: !met })} aria-pressed={met}>
         🥢 Metrônomo
+      </button>
+      <button
+        class={`toggle ${sil ? 'on' : ''}`}
+        style={{ flex: '0 0 auto' }}
+        onClick={() => setAjustes({ silencioso: !sil, metronomo: true })}
+        aria-pressed={sil}
+        aria-label="Metrônomo silencioso (só luz)"
+      >
+        {sil ? '💡 Só luz' : '🔊 Com som'}
       </button>
       <button class={`toggle ${cont ? 'on' : ''}`} onClick={() => setAjustes({ contagem: !cont })} aria-pressed={cont}>
         1-2-3-4 Contagem

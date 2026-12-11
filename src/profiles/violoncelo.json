@@ -1,0 +1,19 @@
+{
+  "id": "violoncelo",
+  "nome": "Violoncelo",
+  "categoria": "Cordas",
+  "cor": "#e07a5f",
+  "program": 42,
+  "oitava": -1,
+  "faixa": [
+    36,
+    76
+  ],
+  "polifonia": 1,
+  "legato": true,
+  "notaMinimaMs": 100,
+  "juntarMs": 120,
+  "gate": 1,
+  "velocityExtra": 0,
+  "timbre": "arco"
+}

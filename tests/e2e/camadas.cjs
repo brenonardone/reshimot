@@ -16,7 +16,8 @@ const path = require('path');
   await p.getByRole('button', { name: 'Parar gravação' }).click();
   await p.getByRole('button', { name: /Baixar/ }).waitFor();
   const compassos = await p.locator('.loop .segmentado button.on').innerText();
-  await p.getByRole('radio', { name: /Baixo/ }).click(); // instrumento da próxima camada / camada selecionada
+  await p.getByRole('tab', { name: 'Graves' }).click();
+  await p.getByRole('radio', { name: 'Baixo', exact: true }).click(); // instrumento da próxima camada / camada selecionada
   await p.getByRole('button', { name: 'Gravar', exact: true }).click(); // "+ Camada"
   await p.getByText('Use fones de ouvido').waitFor();
   await p.getByRole('button', { name: 'Entendi, gravar' }).click();

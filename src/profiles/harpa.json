@@ -1,0 +1,19 @@
+{
+  "id": "harpa",
+  "nome": "Harpa",
+  "categoria": "Cordas",
+  "cor": "#ffe08a",
+  "program": 46,
+  "oitava": 0,
+  "faixa": [
+    24,
+    103
+  ],
+  "polifonia": 8,
+  "legato": false,
+  "notaMinimaMs": 60,
+  "juntarMs": 0,
+  "gate": 1,
+  "velocityExtra": 0,
+  "timbre": "harpa"
+}

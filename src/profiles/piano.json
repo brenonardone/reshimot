@@ -1,7 +1,19 @@
 {
-  "id": "piano", "nome": "Piano", "emoji": "🎹", "cor": "#7aa2ff",
-  "program": 0, "oitava": 0, "faixa": [21, 108],
-  "polifonia": 8, "legato": false,
-  "notaMinimaMs": 60, "juntarMs": 0, "gate": 0.95, "velocityExtra": 0,
-  "timbre": "piano"
+  "id": "piano",
+  "nome": "Piano",
+  "cor": "#3fd0ff",
+  "program": 0,
+  "oitava": 0,
+  "faixa": [
+    21,
+    108
+  ],
+  "polifonia": 8,
+  "legato": false,
+  "notaMinimaMs": 60,
+  "juntarMs": 0,
+  "gate": 0.95,
+  "velocityExtra": 0,
+  "timbre": "piano",
+  "categoria": "Teclas"
 }

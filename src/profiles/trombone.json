@@ -1,0 +1,19 @@
+{
+  "id": "trombone",
+  "nome": "Trombone",
+  "categoria": "Sopros",
+  "cor": "#e9c46a",
+  "program": 57,
+  "oitava": -1,
+  "faixa": [
+    40,
+    72
+  ],
+  "polifonia": 1,
+  "legato": true,
+  "notaMinimaMs": 90,
+  "juntarMs": 100,
+  "gate": 1,
+  "velocityExtra": 2,
+  "timbre": "metais"
+}

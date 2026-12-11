@@ -13,7 +13,14 @@ funciona offline depois da primeira visita.
   fallback para YIN monofônico (instantâneo). Escolha em Ajustes.
 - **BPM** 40–240 com +/−, tap tempo; mudar o BPM depois não exige regravar (notas são guardadas em tempos).
   Cantando **sem metrônomo**, o app detecta **BPM e tom** sozinho (com botões ½×, 2× e desfazer).
-- **Instrumentos** em JSON (`src/profiles/`): Piano, Pad, Baixo, Guitarra, Sopros e Bateria.
+- **25 instrumentos** em JSON (`src/profiles/`), em abas por categoria (lista só com nomes):
+  Teclas (Piano, Piano elétrico, Órgão, Acordeão), Cordas (Violão, Guitarra, Harpa, Violino,
+  Violoncelo, Cordas), Graves (Baixo, Contrabaixo, Synth baixo), Sopros (Saxofone, Trompete,
+  Trombone, Flauta, Clarinete), Synth (Pad, Synth lead), Vozes (Coral), Percussão (Marimba,
+  Vibrafone, Glockenspiel, Bateria). Para criar outro, copie um JSON e adicione em `src/profiles/index.ts`.
+- **Piano roll**: ferramentas Ver, Selecionar, Mover, Apagar, Desenhar e desfazer; selecione
+  (toque ou retângulo) para Copiar, Duplicar, Colar e apagar em grupo; ⤢ abre em tela cheia com zoom.
+- **Metrônomo silencioso** ("💡 Só luz"): a tela pisca no tempo, para gravar sem fone.
   "Gerar em vários instrumentos" cria trilhas separadas.
 - **Bateria por beatbox** (canal 10), classificada pelo timbre de cada ataque:
   | Peça | Faça | Nota GM |

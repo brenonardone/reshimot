@@ -1,0 +1,19 @@
+{
+  "id": "acordeao",
+  "nome": "Acordeão",
+  "categoria": "Teclas",
+  "cor": "#e0a3ff",
+  "program": 21,
+  "oitava": 0,
+  "faixa": [
+    53,
+    89
+  ],
+  "polifonia": 6,
+  "legato": true,
+  "notaMinimaMs": 90,
+  "juntarMs": 120,
+  "gate": 1,
+  "velocityExtra": -4,
+  "timbre": "acordeao"
+}

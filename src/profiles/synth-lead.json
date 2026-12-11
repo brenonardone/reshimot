@@ -1,0 +1,19 @@
+{
+  "id": "synth-lead",
+  "nome": "Synth lead",
+  "categoria": "Synth",
+  "cor": "#ff70a6",
+  "program": 81,
+  "oitava": 0,
+  "faixa": [
+    36,
+    96
+  ],
+  "polifonia": 1,
+  "legato": false,
+  "notaMinimaMs": 50,
+  "juntarMs": 0,
+  "gate": 0.9,
+  "velocityExtra": 6,
+  "timbre": "lead"
+}

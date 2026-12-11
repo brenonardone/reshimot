@@ -1,0 +1,19 @@
+{
+  "id": "trompete",
+  "nome": "Trompete",
+  "categoria": "Sopros",
+  "cor": "#ffd166",
+  "program": 56,
+  "oitava": 0,
+  "faixa": [
+    52,
+    84
+  ],
+  "polifonia": 1,
+  "legato": true,
+  "notaMinimaMs": 80,
+  "juntarMs": 80,
+  "gate": 1,
+  "velocityExtra": 4,
+  "timbre": "metais"
+}

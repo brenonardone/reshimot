@@ -62,7 +62,31 @@ const { Midi } = require('@tonejs/midi');
   // 4) régua: trava o compasso 2
   await p.mouse.click(cv.x + ESQ + (4.5 / total) * (cv.width - ESQ), cv.y + 10);
   const trecho = await p.locator('.pr-barra .dica').innerText();
+  await p.getByRole('button', { name: 'Soltar trecho' }).click();
+  // 5) Selecionar as 2 primeiras notas com um retângulo e Duplicar
+  await p.getByRole('radio', { name: /Selec/ }).click();
+  const cv2 = await p.locator('.pianoroll canvas').boundingBox();
+  const x0 = cv2.x + ESQ + 2, x1 = cv2.x + ESQ + ((antes[1].b + antes[1].d * 0.6) / total) * (cv2.width - ESQ);
+  await p.mouse.move(x0, cv2.y + 24);
+  await p.mouse.down();
+  await p.mouse.move((x0 + x1) / 2, cv2.y + 130, { steps: 4 });
+  await p.mouse.move(x1, cv2.y + 258, { steps: 4 });
+  await p.mouse.up();
+  const selTxt = await p.locator('.sel-barra .dica').innerText();
+  await p.getByRole('button', { name: 'Duplicar' }).click();
+  const depoisDuplicar = await baixar();
+  // 6) Copiar + Colar no fim do compasso 1
+  await p.getByRole('button', { name: 'Copiar' }).click();
+  await p.getByRole('button', { name: 'Colar', exact: true }).click();
+  const cv3 = await p.locator('.pianoroll canvas').boundingBox();
+  await p.mouse.click(cv3.x + ESQ + ((total / 2 + 0.05) / total) * (cv3.width - ESQ), cv3.y + 120);
+  const depoisColar = await baixar();
+  // 7) Expandir
+  await p.getByRole('button', { name: 'Expandir piano roll' }).click();
+  const exp = await p.locator('.pianoroll-wrap.expandido canvas').boundingBox();
+  await p.getByRole('button', { name: 'Mais zoom' }).click();
   await p.screenshot({ path: process.env.SHOT || '/tmp/ed.png' });
+  await p.getByRole('button', { name: 'Recolher piano roll' }).click();
   const r = {
     antes: antes.length,
     emVer: emVer.length,
@@ -71,10 +95,13 @@ const { Midi } = require('@tonejs/midi');
     depoisDesfazer: depoisDesfazer.length,
     nota2: [antes[1].midi, depoisMover.find((n) => Math.abs(n.b - antes[1].b) < 0.3)?.midi],
     trecho,
+    selTxt,
+    duplicar: depoisDesenhar.length + '→' + depoisDuplicar.length + '→' + depoisColar.length,
+    altExpandido: exp && exp.height,
     errs,
   };
   console.log(JSON.stringify(r));
   await b.close();
-  const ok = emVer.length === antes.length && depoisDesenhar.length === depoisMover.length + 1 && r.depoisApagar === r.antes - 1 && r.depoisDesfazer === r.antes && r.nota2[1] === r.nota2[0] + 2 && trecho.includes('compasso 2') && !errs.length;
+  const ok = emVer.length === antes.length && depoisDesenhar.length === depoisMover.length + 1 && r.depoisApagar === r.antes - 1 && r.depoisDesfazer === r.antes && r.nota2[1] === r.nota2[0] + 2 && trecho.includes('compasso 2') && !errs.length && selTxt.startsWith('2 sel') && depoisDuplicar.length === depoisDesenhar.length + 2 && depoisColar.length === depoisDuplicar.length + 2 && exp && exp.height > 500;
   if (!ok) process.exit(1);
 })();

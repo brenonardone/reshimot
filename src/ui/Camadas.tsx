@@ -21,8 +21,8 @@ function Linha({ c, sel }: { c: Camada; sel: boolean }) {
       <div class="camada-topo">
         <button class="camada-nome" onClick={() => set({ camadaSel: sel ? null : c.id })} aria-expanded={sel}>
           <span class="bolinha" />
-          <span class="emoji">{prof.emoji}</span>
           <span class="txt">{c.nome}</span>
+          {!c.nome.startsWith(prof.nome) && <span class="inst">{prof.nome}</span>}
         </button>
         <button class={`mini ${c.mudo ? 'on' : ''}`} aria-pressed={c.mudo} title="Mudo" onClick={() => setCamada(c.id, { mudo: !c.mudo })}>
           M

@@ -3,33 +3,37 @@ import { notasDaCamada } from '../midi/projeto';
 import { GRADES, nomeNota } from '../midi/theory';
 import { MAPA_GM, NOMES_PECAS } from '../midi/render';
 import { perfil } from '../profiles';
-import { posicaoBatidas } from '../engine/player';
+import { parar, posicaoBatidas, tocar } from '../engine/player';
 import { mediana, novoId } from '../audio/dsp';
 import { batidasLoop, type Camada } from '../store/model';
 import { get, set, setCamada, setProjeto, useEstado } from '../store/store';
-import { PECAS, type DrumKind, type MidiNote } from '../midi/types';
+import { PECAS, type DrumHit, type DrumKind, type MidiNote, type RawNote } from '../midi/types';
 
-const ALTURA = 260;
+const ALTURA_NORMAL = 260;
 const REGUA = 22; // régua dos compassos (toque para travar trecho)
 const ESQ = 54; // coluna com nomes das notas / peças
 
-export type Ferramenta = 'ver' | 'mover' | 'apagar' | 'desenhar';
+export type Ferramenta = 'ver' | 'selecionar' | 'mover' | 'apagar' | 'desenhar' | 'colar';
 const FERRAMENTAS: [Ferramenta, string, string][] = [
   ['ver', '👁', 'Ver'],
+  ['selecionar', '⬚', 'Selec.'],
   ['mover', '✥', 'Mover'],
   ['apagar', '⌫', 'Apagar'],
   ['desenhar', '✏', 'Desenhar'],
 ];
 const DICAS: Record<Ferramenta, string> = {
   ver: 'Só ouvir: toque nos números para repetir um trecho.',
-  mover: 'Arraste a nota para mover · puxe a borda direita para mudar a duração.',
+  selecionar: 'Toque nas notas ou arraste um retângulo para selecionar.',
+  mover: 'Arraste para mover (as selecionadas vão juntas) · borda direita = duração.',
   apagar: 'Toque nas notas para apagar.',
   desenhar: 'Toque num espaço vazio para criar nota · arraste para alongar.',
+  colar: 'Toque onde a cópia deve começar.',
 };
 
 /** Linhas do piano roll, de baixo para cima (alturas MIDI) e seus rótulos. */
 interface Layout {
   w: number;
+  altura: number;
   linhas: number[];
   rotulo: (p: number) => string;
   total: number;
@@ -37,7 +41,7 @@ interface Layout {
 }
 
 const geo = (L: Layout) => {
-  const h = (ALTURA - REGUA) / L.linhas.length;
+  const h = (L.altura - REGUA) / L.linhas.length;
   const idx = (p: number) => {
     const i = L.linhas.indexOf(p);
     if (i >= 0) return i;
@@ -47,8 +51,8 @@ const geo = (L: Layout) => {
     h,
     xb: (b: number) => ESQ + (b / L.total) * (L.w - ESQ),
     bx: (x: number) => ((x - ESQ) / (L.w - ESQ)) * L.total,
-    yp: (p: number) => ALTURA - (idx(p) + 1) * h,
-    py: (y: number) => L.linhas[Math.max(0, Math.min(L.linhas.length - 1, Math.floor((ALTURA - y) / h)))],
+    yp: (p: number) => L.altura - (idx(p) + 1) * h,
+    py: (y: number) => L.linhas[Math.max(0, Math.min(L.linhas.length - 1, Math.floor((L.altura - y) / h)))],
   };
 };
 
@@ -70,39 +74,62 @@ export function desfazerEdicao() {
 
 const mapaDe = (c: Camada) => ({ ...MAPA_GM, ...perfil(c.instrumento).mapaBateria });
 const pecaDe = (c: Camada, pitch: number) => (Object.keys(mapaDe(c)) as DrumKind[]).find((k) => mapaDe(c)[k] === pitch);
+const ehBat = (c: Camada) => !!perfil(c.instrumento).bateria;
 
-function apagarNota(c: Camada, id: string) {
-  if (perfil(c.instrumento).bateria) editar(c, { hits: c.hits.filter((h) => h.id !== id) });
-  else editar(c, { notas: c.notas.filter((n) => n.id !== id) });
+function apagarNotas(c: Camada, ids: Set<string>) {
+  if (ehBat(c)) editar(c, { hits: c.hits.filter((h) => !ids.has(h.id)) });
+  else editar(c, { notas: c.notas.filter((n) => !ids.has(n.id)) });
 }
 
-function moverNota(c: Camada, n: MidiNote, start: number, pitch: number, dur: number) {
+/** Aplica novas posições (do que se vê) às notas de origem — um passo de desfazer. */
+function moverNotas(c: Camada, mudancas: { de: MidiNote; para: MidiNote }[]) {
   const prof = perfil(c.instrumento);
+  const por = new Map(mudancas.map((m) => [m.de.id, m]));
   if (prof.bateria) {
-    const kind = pecaDe(c, pitch);
-    editar(c, { hits: c.hits.map((h) => (h.id === n.id ? { ...h, start, kind: kind ?? h.kind } : h)) });
+    editar(c, {
+      hits: c.hits.map((h) => {
+        const m = por.get(h.id);
+        return m ? { ...h, start: m.para.start, kind: pecaDe(c, m.para.pitch) ?? h.kind } : h;
+      }),
+    });
     return;
   }
   editar(c, {
-    notas: c.notas.map((r) =>
-      r.id === n.id ? { ...r, start, dur: dur / prof.gate, pitch: pitch - prof.oitava * 12, manual: r.manual || pitch !== n.pitch } : r,
-    ),
+    notas: c.notas.map((r) => {
+      const m = por.get(r.id);
+      if (!m) return r;
+      const mudouAltura = m.para.pitch !== m.de.pitch;
+      return { ...r, start: m.para.start, dur: m.para.dur / prof.gate, pitch: mudouAltura ? m.para.pitch - prof.oitava * 12 : r.pitch, manual: r.manual || mudouAltura };
+    }),
   });
 }
 
-function criarNota(c: Camada, start: number, pitch: number, dur: number): string {
+/** Cria notas a partir do que se vê (start/altura/duração finais) — um passo de desfazer. Devolve os ids. */
+function criarNotas(c: Camada, novas: { start: number; pitch: number; dur: number; velocity?: number }[]): string[] {
   const prof = perfil(c.instrumento);
-  const id = novoId(prof.bateria ? 'h' : 'n');
+  const ids: string[] = [];
   if (prof.bateria) {
-    const kind = pecaDe(c, pitch) ?? 'snare';
     const rms = mediana(c.hits.map((h) => h.rms)) || 0.1;
-    editar(c, { hits: [...c.hits, { id, kind, start, dur: 0.25, rms }] });
+    const hits: DrumHit[] = novas.map((n) => {
+      const id = novoId('h');
+      ids.push(id);
+      return { id, kind: pecaDe(c, n.pitch) ?? 'snare', start: n.start, dur: 0.25, rms };
+    });
+    editar(c, { hits: [...c.hits, ...hits] });
   } else {
     const rms = mediana(c.notas.map((n) => n.rms)) || 0.1;
-    editar(c, { notas: [...c.notas, { id, pitch: pitch - prof.oitava * 12, start, dur: dur / prof.gate, rms, manual: true }] });
+    const notas: RawNote[] = novas.map((n) => {
+      const id = novoId('n');
+      ids.push(id);
+      return { id, pitch: n.pitch - prof.oitava * 12, start: n.start, dur: n.dur / prof.gate, rms, manual: true };
+    });
+    editar(c, { notas: [...c.notas, ...notas] });
   }
-  return id;
+  return ids;
 }
+
+/** Área de transferência do piano roll (vale entre camadas do mesmo tipo). */
+let copia: { itens: { rel: number; pitch: number; dur: number }[]; span: number; bateria: boolean } | null = null;
 
 /** Grade usada para editar: a da quantização, ou 1/16 se estiver livre. */
 function passo(): number {
@@ -111,7 +138,9 @@ function passo(): number {
 const snap = (b: number) => Math.round(b / passo()) * passo();
 const snapBaixo = (b: number) => Math.floor(b / passo() + 1e-9) * passo();
 
-type Arrasto = { tipo: 'mover' | 'duracao' | 'desenhar'; nota: MidiNote; x0: number; y0: number; moveu: boolean; prev: MidiNote };
+type Arrasto =
+  | { tipo: 'mover' | 'duracao' | 'desenhar'; nota: MidiNote; x0: number; y0: number; moveu: boolean; prev: MidiNote; grupo: MidiNote[] }
+  | { tipo: 'retangulo'; x0: number; y0: number; x1: number; y1: number; moveu: boolean };
 
 let ferramentaAtual: Ferramenta = 'ver';
 
@@ -119,16 +148,32 @@ export function PianoRoll() {
   const projeto = useEstado((e) => e.projeto);
   const sel = useEstado((e) => e.camadaSel);
   const podeDesfazer = useEstado((e) => e.podeDesfazer);
+  const tocando = useEstado((e) => e.tocando);
   const [ferramenta, setFerramentaLocal] = useState<Ferramenta>(ferramentaAtual);
   const setFerramenta = (f: Ferramenta) => setFerramentaLocal((ferramentaAtual = f));
+  const [selecao, setSelecao] = useState<Set<string>>(new Set());
+  const [temCopia, setTemCopia] = useState(!!copia);
+  const [expandido, setExpandido] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [alturaTela, setAlturaTela] = useState(() => window.innerHeight);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const layout = useRef<Layout>({ w: 300, linhas: [60], rotulo: nomeNota, total: 16, bateria: false });
+  const layout = useRef<Layout>({ w: 300, altura: ALTURA_NORMAL, linhas: [60], rotulo: nomeNota, total: 16, bateria: false });
   const arrasto = useRef<Arrasto | null>(null);
   const [, forcar] = useState(0);
 
+  const altura = expandido ? Math.max(300, alturaTela - 190) : ALTURA_NORMAL;
+  useEffect(() => {
+    const r = () => setAlturaTela(window.innerHeight);
+    window.addEventListener('resize', r);
+    return () => window.removeEventListener('resize', r);
+  }, []);
+  useEffect(() => {
+    document.body.classList.toggle('travar-rolagem', expandido);
+    if (!expandido) setZoom(1);
+  }, [expandido]);
+
   // camada editável: a selecionada, ou a única
   const editavel = projeto.camadas.find((c) => c.id === sel) ?? (projeto.camadas.length === 1 ? projeto.camadas[0] : undefined);
-  const ehBat = (c: Camada) => !!perfil(c.instrumento).bateria;
   // modo bateria: linhas com o nome das peças; senão, teclado
   const modoBateria = editavel ? ehBat(editavel) : projeto.camadas.length > 0 && projeto.camadas.every(ehBat);
 
@@ -139,6 +184,14 @@ export function PianoRoll() {
         .map((c) => ({ c, notas: notasDaCamada(c, projeto, { semGroove: true }), cor: perfil(c.instrumento).cor })),
     [projeto, editavel?.id, modoBateria],
   );
+  const notasEditaveis = camadas.find((k) => k.c.id === editavel?.id)?.notas ?? [];
+
+  // seleção só vale para a camada editável e para notas que ainda existem
+  useEffect(() => {
+    const ids = new Set(notasEditaveis.map((n) => n.id));
+    if ([...selecao].some((id) => !ids.has(id))) setSelecao(new Set([...selecao].filter((id) => ids.has(id))));
+  }, [notasEditaveis]);
+  useEffect(() => setSelecao(new Set()), [editavel?.id]);
 
   useEffect(() => {
     const cv = canvas.current;
@@ -147,13 +200,13 @@ export function PianoRoll() {
     const desenhar = () => {
       const dpr = window.devicePixelRatio || 1;
       const w = cv.clientWidth;
-      if (cv.width !== Math.round(w * dpr)) {
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(altura * dpr)) {
         cv.width = Math.round(w * dpr);
-        cv.height = Math.round(ALTURA * dpr);
+        cv.height = Math.round(altura * dpr);
       }
       const g = cv.getContext('2d')!;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, w, ALTURA);
+      g.clearRect(0, 0, w, altura);
       const total = batidasLoop(projeto);
       // as linhas só mudam quando não estou arrastando (evita "pular")
       if (!arrasto.current) {
@@ -161,29 +214,31 @@ export function PianoRoll() {
           const m = editavel ? mapaDe(editavel) : MAPA_GM;
           const linhas = PECAS.map((k) => m[k]).sort((a, b) => a - b);
           const nomes = new Map(PECAS.map((k) => [m[k], NOMES_PECAS[k]]));
-          layout.current = { w, linhas, rotulo: (p) => nomes.get(p) ?? String(p), total, bateria: true };
+          layout.current = { w, altura, linhas, rotulo: (p) => nomes.get(p) ?? String(p), total, bateria: true };
         } else {
           const todas = camadas.flatMap((x) => x.notas);
-          const lo = todas.length ? Math.min(...todas.map((n) => n.pitch)) - 2 : 55;
-          const hi = Math.max(todas.length ? Math.max(...todas.map((n) => n.pitch)) + 2 : 72, lo + 11);
-          layout.current = { w, linhas: Array.from({ length: hi - lo + 1 }, (_, i) => lo + i), rotulo: nomeNota, total, bateria: false };
+          const margem = expandido ? 5 : 2;
+          const lo = todas.length ? Math.min(...todas.map((n) => n.pitch)) - margem : 55;
+          const hi = Math.max(todas.length ? Math.max(...todas.map((n) => n.pitch)) + margem : 72, lo + (expandido ? 23 : 11));
+          layout.current = { w, altura, linhas: Array.from({ length: hi - lo + 1 }, (_, i) => lo + i), rotulo: nomeNota, total, bateria: false };
         }
       }
       layout.current.w = w;
+      layout.current.altura = altura;
       const L = layout.current;
       const { h, xb, yp } = geo(L);
       for (const p of L.linhas) {
         const preta = !L.bateria && [1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12);
-        g.fillStyle = L.bateria ? (L.linhas.indexOf(p) % 2 ? '#1a1e26' : '#161a21') : preta ? '#14171d' : '#1a1e26';
+        g.fillStyle = L.bateria ? (L.linhas.indexOf(p) % 2 ? '#0f2a33' : '#0c232b') : preta ? '#0a1d24' : '#0f2a33';
         g.fillRect(ESQ, yp(p), w - ESQ, h);
         if (L.bateria || h >= 9 || p % 12 === 0) {
-          g.fillStyle = L.bateria ? '#c9d0dd' : '#6b7385';
-          g.font = L.bateria ? 'bold 12px system-ui' : '9px system-ui';
+          g.fillStyle = L.bateria ? '#bfe9ef' : p % 12 === 0 ? '#bfe9ef' : '#5d8794';
+          g.font = L.bateria ? 'bold 12px system-ui' : `${Math.min(11, Math.max(9, h - 3))}px system-ui`;
           g.fillText(L.rotulo(p), 4, yp(p) + h / 2 + 4);
         }
       }
       // régua de compassos + trecho travado
-      g.fillStyle = '#11141a';
+      g.fillStyle = '#081a20';
       g.fillRect(0, 0, w, REGUA);
       for (let m = 0; m < projeto.compassos; m++) {
         const a = xb(m * projeto.compasso);
@@ -192,34 +247,43 @@ export function PianoRoll() {
           g.fillStyle = 'rgba(255,209,102,0.85)';
           g.fillRect(a + 1, 2, xb((m + 1) * projeto.compasso) - a - 2, REGUA - 4);
         }
-        g.fillStyle = naTrava ? '#000' : '#9aa3b5';
+        g.fillStyle = naTrava ? '#000' : '#7fa6b0';
         g.font = 'bold 11px system-ui';
         g.fillText(String(m + 1), a + 5, 15);
       }
       if (projeto.trecho) {
         g.fillStyle = 'rgba(255,209,102,0.07)';
         const a = xb(projeto.trecho[0] * projeto.compasso);
-        g.fillRect(a, REGUA, xb((projeto.trecho[1] + 1) * projeto.compasso) - a, ALTURA - REGUA);
+        g.fillRect(a, REGUA, xb((projeto.trecho[1] + 1) * projeto.compasso) - a, altura - REGUA);
       }
       // grade: batidas + subdivisão de edição (mais clara)
       const sub = ferramentaAtual === 'ver' ? 1 : passo();
       for (let b = 0; b <= total + 1e-9; b += sub) {
         const inteiro = Math.abs(b - Math.round(b)) < 1e-6;
-        g.strokeStyle = inteiro && Math.round(b) % projeto.compasso === 0 ? '#3a4150' : inteiro ? '#262b35' : '#1f232b';
+        g.strokeStyle = inteiro && Math.round(b) % projeto.compasso === 0 ? '#2a5866' : inteiro ? '#183c47' : '#12313a';
         g.lineWidth = 1;
         g.beginPath();
         g.moveTo(Math.round(xb(b)) + 0.5, REGUA);
-        g.lineTo(Math.round(xb(b)) + 0.5, ALTURA);
+        g.lineTo(Math.round(xb(b)) + 0.5, altura);
         g.stroke();
       }
       // notas (a camada editável por cima)
       const ordem = [...camadas].sort((a, b) => Number(a.c.id === editavel?.id) - Number(b.c.id === editavel?.id));
       const ar = arrasto.current;
+      const emArrasto = new Map<string, MidiNote>();
+      if (ar && ar.tipo !== 'retangulo' && ar.moveu) {
+        if (ar.tipo === 'mover') {
+          const ds = ar.nota.start - ar.prev.start;
+          const dp = ar.nota.pitch - ar.prev.pitch;
+          for (const n of ar.grupo) emArrasto.set(n.id, { ...n, start: n.start + ds, pitch: moverAltura(n.pitch, dp) });
+        } else emArrasto.set(ar.nota.id, ar.nota);
+      }
       for (const { c, notas, cor } of ordem) {
         const ativa = !editavel || c.id === editavel.id;
-        const lista = ar && ativa && ar.tipo === 'desenhar' && !notas.some((n) => n.id === ar.nota.id) ? [...notas, ar.nota] : notas;
+        const lista = ar && ar.tipo === 'desenhar' && ativa ? [...notas, ar.nota] : notas;
         for (const n0 of lista) {
-          const n = ar && ativa && ar.nota.id === n0.id ? ar.nota : n0;
+          const n = (ativa && emArrasto.get(n0.id)) || n0;
+          const marcada = ativa && selecao.has(n.id);
           g.globalAlpha = ativa ? 0.35 + (n.velocity / 127) * 0.65 : 0.2;
           g.fillStyle = cor;
           const x = xb(n.start);
@@ -227,6 +291,12 @@ export function PianoRoll() {
           g.beginPath();
           g.roundRect(x, yp(n.pitch) + 1, ww, Math.max(3, h - 2), 3);
           g.fill();
+          g.globalAlpha = 1;
+          if (marcada) {
+            g.strokeStyle = '#ffffff';
+            g.lineWidth = 2;
+            g.stroke();
+          }
           if (ativa && ferramentaAtual === 'mover' && ww > 14) {
             g.fillStyle = 'rgba(0,0,0,0.4)';
             g.fillRect(x + ww - 4, yp(n.pitch) + 3, 2, Math.max(1, h - 6));
@@ -234,6 +304,15 @@ export function PianoRoll() {
         }
       }
       g.globalAlpha = 1;
+      // retângulo de seleção
+      if (ar && ar.tipo === 'retangulo' && ar.moveu) {
+        g.fillStyle = 'rgba(34,224,207,0.15)';
+        g.strokeStyle = '#22e0cf';
+        g.lineWidth = 1;
+        const x = Math.min(ar.x0, ar.x1), y = Math.min(ar.y0, ar.y1);
+        g.fillRect(x, y, Math.abs(ar.x1 - ar.x0), Math.abs(ar.y1 - ar.y0));
+        g.strokeRect(x + 0.5, y + 0.5, Math.abs(ar.x1 - ar.x0), Math.abs(ar.y1 - ar.y0));
+      }
       const pos = posicaoBatidas();
       if (pos >= 0) {
         g.strokeStyle = '#ff5c5c';
@@ -241,14 +320,27 @@ export function PianoRoll() {
         const x = xb(pos % total);
         g.beginPath();
         g.moveTo(x, 0);
-        g.lineTo(x, ALTURA);
+        g.lineTo(x, altura);
         g.stroke();
       }
       raf = requestAnimationFrame(desenhar);
     };
     desenhar();
     return () => cancelAnimationFrame(raf);
-  }, [camadas, projeto, editavel?.id, modoBateria]);
+  }, [camadas, projeto, editavel?.id, modoBateria, selecao, altura, zoom, expandido]);
+
+  /** Muda a altura respeitando as linhas visíveis (na bateria, pula de peça em peça). */
+  function moverAltura(p: number, delta: number): number {
+    const L = layout.current;
+    if (!delta) return p;
+    if (!L.bateria) return p + delta;
+    const i = L.linhas.indexOf(p);
+    return L.linhas[Math.max(0, Math.min(L.linhas.length - 1, i + delta))];
+  }
+  const linhaDelta = (de: number, para: number) => {
+    const L = layout.current;
+    return L.bateria ? L.linhas.indexOf(para) - L.linhas.indexOf(de) : para - de;
+  };
 
   const ponto = (e: PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect();
@@ -256,14 +348,12 @@ export function PianoRoll() {
   };
 
   const notaEm = (x: number, y: number): { nota: MidiNote; borda: boolean } | null => {
-    const vis = camadas.find((k) => k.c.id === editavel?.id);
-    if (!vis) return null;
     const { xb, yp, h } = geo(layout.current);
-    for (const n of [...vis.notas].reverse()) {
+    for (const n of [...notasEditaveis].reverse()) {
       const x0 = xb(n.start);
       const x1 = Math.max(x0 + 4, xb(n.start + n.dur));
       const y0 = yp(n.pitch);
-      // área de toque generosa (dedo): ±6 px
+      // área de toque generosa (dedo)
       if (x >= x0 - 6 && x <= x1 + 6 && y >= y0 - 4 && y <= y0 + h + 4) return { nota: n, borda: x > x1 - Math.max(12, (x1 - x0) * 0.25) };
     }
     return null;
@@ -279,6 +369,36 @@ export function PianoRoll() {
     else setProjeto({ trecho: [m, m] });
   };
 
+  // ── copiar / colar ──
+  const selecionadas = () => notasEditaveis.filter((n) => selecao.has(n.id));
+  const copiar = () => {
+    const ns = selecionadas();
+    if (!ns.length) return;
+    const ini = Math.min(...ns.map((n) => n.start));
+    const fim = Math.max(...ns.map((n) => n.start + n.dur));
+    copia = { itens: ns.map((n) => ({ rel: n.start - ini, pitch: n.pitch, dur: n.dur })), span: Math.max(passo(), fim - ini), bateria: modoBateria };
+    setTemCopia(true);
+    set({ aviso: `${ns.length} nota(s) copiada(s). Toque em Colar e depois no lugar.` });
+  };
+  const colarEm = (inicio: number) => {
+    if (!copia || !editavel) return;
+    if (copia.bateria !== modoBateria) return set({ aviso: copia.bateria ? 'A cópia é de bateria: escolha uma camada de bateria.' : 'A cópia é melódica: escolha uma camada melódica.' });
+    const total = layout.current.total;
+    const novas = copia.itens.map((i) => ({ start: inicio + i.rel, pitch: i.pitch, dur: i.dur })).filter((n) => n.start < total - 1e-6);
+    if (!novas.length) return set({ aviso: 'Não cabe aqui: o loop acaba antes.' });
+    const ids = criarNotas(editavel, novas);
+    setSelecao(new Set(ids));
+    if (novas.length < copia.itens.length) set({ aviso: `Colei ${novas.length} de ${copia.itens.length} (o resto passava do fim do loop).` });
+  };
+  const duplicar = () => {
+    const ns = selecionadas();
+    if (!ns.length) return;
+    copiar();
+    const ini = Math.min(...ns.map((n) => n.start));
+    // cola logo depois, alinhado ao próximo tempo
+    colarEm(ini + Math.ceil(copia!.span - 1e-6));
+  };
+
   const down = (e: PointerEvent) => {
     const { x, y } = ponto(e);
     if (y < REGUA) return tocarRegua(x);
@@ -286,23 +406,46 @@ export function PianoRoll() {
     if (!editavel) return set({ aviso: 'Toque numa camada da lista para escolher qual editar.' });
     if (editavel.travada) return set({ aviso: '🔒 Camada travada: destrave para editar.' });
     const alvo = notaEm(x, y);
-    if (ferramenta === 'apagar') {
-      if (alvo) apagarNota(editavel, alvo.nota.id);
+    const { bx, py } = geo(layout.current);
+    if (ferramenta === 'colar') {
+      colarEm(Math.max(0, snapBaixo(bx(x))));
+      setFerramenta('selecionar');
       return;
     }
-    const { bx, py } = geo(layout.current);
+    if (ferramenta === 'apagar') {
+      if (alvo) apagarNotas(editavel, new Set(selecao.has(alvo.nota.id) ? selecao : [alvo.nota.id]));
+      return;
+    }
+    (e.target as Element).setPointerCapture(e.pointerId);
+    if (ferramenta === 'selecionar') {
+      if (alvo) {
+        const s = new Set(selecao);
+        s.has(alvo.nota.id) ? s.delete(alvo.nota.id) : s.add(alvo.nota.id);
+        setSelecao(s);
+        return;
+      }
+      arrasto.current = { tipo: 'retangulo', x0: x, y0: y, x1: x, y1: y, moveu: false };
+      return;
+    }
     if (ferramenta === 'desenhar') {
       if (alvo) return; // já tem nota aqui
       const start = Math.max(0, Math.min(layout.current.total - passo(), snapBaixo(bx(x))));
       const nota: MidiNote = { id: novoId('tmp'), pitch: py(y), start, dur: modoBateria ? 0.25 : passo(), velocity: 100 };
-      (e.target as Element).setPointerCapture(e.pointerId);
-      arrasto.current = { tipo: 'desenhar', nota, prev: nota, x0: x, y0: y, moveu: false };
+      arrasto.current = { tipo: 'desenhar', nota, prev: nota, x0: x, y0: y, moveu: false, grupo: [] };
       forcar((k) => k + 1);
       return;
     }
     if (!alvo) return;
-    (e.target as Element).setPointerCapture(e.pointerId);
-    arrasto.current = { tipo: alvo.borda && !modoBateria ? 'duracao' : 'mover', nota: { ...alvo.nota }, prev: alvo.nota, x0: x, y0: y, moveu: false };
+    const grupo = selecao.has(alvo.nota.id) ? selecionadas() : [alvo.nota];
+    arrasto.current = {
+      tipo: alvo.borda && !modoBateria && grupo.length === 1 ? 'duracao' : 'mover',
+      nota: { ...alvo.nota },
+      prev: alvo.nota,
+      x0: x,
+      y0: y,
+      moveu: false,
+      grupo,
+    };
   };
 
   const move = (e: PointerEvent) => {
@@ -311,12 +454,22 @@ export function PianoRoll() {
     const { x, y } = ponto(e);
     if (!a.moveu && Math.hypot(x - a.x0, y - a.y0) < 7) return;
     a.moveu = true;
+    if (a.tipo === 'retangulo') {
+      a.x1 = x;
+      a.y1 = y;
+      forcar((k) => k + 1);
+      return;
+    }
     const { bx, py } = geo(layout.current);
     const db = bx(x) - bx(a.x0);
     const total = layout.current.total;
     if (a.tipo === 'mover') {
-      const start = Math.max(0, Math.min(total - passo(), snap(a.prev.start + db)));
-      a.nota = { ...a.prev, start, pitch: py(y) };
+      const minIni = Math.min(...a.grupo.map((n) => n.start));
+      const maxIni = Math.max(...a.grupo.map((n) => n.start));
+      let ds = snap(db);
+      ds = Math.max(-minIni, Math.min(total - passo() - maxIni, ds));
+      const dp = linhaDelta(a.prev.pitch, py(y));
+      a.nota = { ...a.prev, start: a.prev.start + ds, pitch: moverAltura(a.prev.pitch, dp) };
     } else if (!modoBateria) {
       // 'duracao' e 'desenhar' alongam pela borda direita
       const fim = Math.max(a.prev.start + passo(), Math.min(total, snap(a.prev.start + a.prev.dur + db)));
@@ -329,28 +482,70 @@ export function PianoRoll() {
     const a = arrasto.current;
     arrasto.current = null;
     if (!a || !editavel) return;
-    if (a.tipo === 'desenhar') criarNota(editavel, a.nota.start, a.nota.pitch, a.nota.dur);
-    else if (a.moveu) moverNota(editavel, a.prev, a.nota.start, a.nota.pitch, a.nota.dur);
+    if (a.tipo === 'retangulo') {
+      if (!a.moveu) setSelecao(new Set()); // toque no vazio limpa a seleção
+      else {
+        const { xb, yp, h } = geo(layout.current);
+        const [x0, x1] = [Math.min(a.x0, a.x1), Math.max(a.x0, a.x1)];
+        const [y0, y1] = [Math.min(a.y0, a.y1), Math.max(a.y0, a.y1)];
+        const dentro = notasEditaveis.filter((n) => xb(n.start + n.dur) >= x0 && xb(n.start) <= x1 && yp(n.pitch) + h >= y0 && yp(n.pitch) <= y1);
+        setSelecao(new Set([...selecao, ...dentro.map((n) => n.id)]));
+      }
+    } else if (a.tipo === 'desenhar') {
+      const [id] = criarNotas(editavel, [a.nota]);
+      if (id && modoBateria) setSelecao(new Set());
+    } else if (a.moveu) {
+      if (a.tipo === 'mover') {
+        const ds = a.nota.start - a.prev.start;
+        const dp = linhaDelta(a.prev.pitch, a.nota.pitch);
+        moverNotas(
+          editavel,
+          a.grupo.map((n) => ({ de: n, para: { ...n, start: n.start + ds, pitch: moverAltura(n.pitch, dp) } })),
+        );
+      } else moverNotas(editavel, [{ de: a.prev, para: a.nota }]);
+    }
     forcar((k) => k + 1);
   };
 
   const editando = ferramenta !== 'ver';
+  const nSel = selecao.size;
   return (
-    <div class="pianoroll-wrap">
+    <div class={`pianoroll-wrap ${expandido ? 'expandido' : ''}`}>
       <div class="ferramentas" role="radiogroup" aria-label="Modo de edição">
         {FERRAMENTAS.map(([id, ic, nome]) => (
-          <button role="radio" aria-checked={ferramenta === id} class={ferramenta === id ? 'on' : ''} onClick={() => setFerramenta(id)}>
-            <span>{ic}</span> {nome}
+          <button role="radio" aria-checked={ferramenta === id} class={ferramenta === id ? 'on' : ''} onClick={() => setFerramenta(id)} aria-label={nome}>
+            <span>{ic}</span>
+            <small>{nome}</small>
           </button>
         ))}
-        <button class="desfazer" aria-label="Desfazer" disabled={!podeDesfazer} onClick={desfazerEdicao}>
+        <button class="extra" aria-label="Desfazer" disabled={!podeDesfazer} onClick={desfazerEdicao}>
           ↶
         </button>
+        <button class="extra" aria-label={expandido ? 'Recolher piano roll' : 'Expandir piano roll'} onClick={() => setExpandido(!expandido)}>
+          {expandido ? '⤡' : '⤢'}
+        </button>
       </div>
-      <div class={`pianoroll ${editando ? 'editando' : ''}`}>
+      {(ferramenta === 'selecionar' || ferramenta === 'colar' || nSel > 0 || temCopia) && editando && (
+        <div class="sel-barra">
+          <span class="dica">{nSel ? `${nSel} selecionada${nSel > 1 ? 's' : ''}` : 'Nada selecionado'}</span>
+          <button class="acao" disabled={!nSel} onClick={copiar}>
+            Copiar
+          </button>
+          <button class="acao" disabled={!nSel} onClick={duplicar}>
+            Duplicar
+          </button>
+          <button class={`acao ${ferramenta === 'colar' ? 'on' : ''}`} disabled={!temCopia} onClick={() => setFerramenta(ferramenta === 'colar' ? 'selecionar' : 'colar')}>
+            Colar
+          </button>
+          <button class="acao perigo" disabled={!nSel || !editavel} aria-label="Apagar selecionadas" onClick={() => editavel && apagarNotas(editavel, selecao)}>
+            ⌫
+          </button>
+        </div>
+      )}
+      <div class={`pianoroll ${editando ? 'editando' : ''}`} style={{ overflowX: zoom > 1 ? 'auto' : 'hidden' }}>
         <canvas
           ref={canvas}
-          style={{ width: '100%', height: `${ALTURA}px` }}
+          style={{ width: `${zoom * 100}%`, height: `${altura}px` }}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -368,6 +563,19 @@ export function PianoRoll() {
           <button class="mini" aria-label="Soltar trecho" onClick={() => setProjeto({ trecho: null })}>
             ✕
           </button>
+        )}
+        {expandido && (
+          <>
+            <button class="mini" aria-label="Menos zoom" disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom / 2))}>
+              −
+            </button>
+            <button class="mini" aria-label="Mais zoom" disabled={zoom >= 8} onClick={() => setZoom(Math.min(8, zoom * 2))}>
+              +
+            </button>
+            <button class="mini" aria-label={tocando ? 'Parar' : 'Tocar'} onClick={() => (tocando ? parar() : tocar())}>
+              {tocando ? '■' : '▶'}
+            </button>
+          </>
         )}
       </div>
     </div>

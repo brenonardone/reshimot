@@ -1,0 +1,19 @@
+{
+  "id": "coral",
+  "nome": "Coral (vozes)",
+  "categoria": "Vozes",
+  "cor": "#cdb4db",
+  "program": 52,
+  "oitava": 0,
+  "faixa": [
+    48,
+    79
+  ],
+  "polifonia": 6,
+  "legato": true,
+  "notaMinimaMs": 120,
+  "juntarMs": 200,
+  "gate": 1,
+  "velocityExtra": -6,
+  "timbre": "coral"
+}

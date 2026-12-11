@@ -43,6 +43,16 @@ function Modais() {
               Cancelar
             </button>
             <button
+              class="acao"
+              onClick={() => {
+                setAjustes({ avisoFonesVisto: true, silencioso: true, metronomo: true });
+                set({ modal: null, aviso: '💡 Metrônomo silencioso: a tela pisca no tempo. Grave longe do alto-falante.' });
+                gravar({ substituir: modal.substituir });
+              }}
+            >
+              Estou sem fone
+            </button>
+            <button
               class="acao destaque"
               onClick={() => {
                 setAjustes({ avisoFonesVisto: true });

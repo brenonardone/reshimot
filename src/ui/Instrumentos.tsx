@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { PERFIS, perfil } from '../profiles';
+import { CATEGORIAS, PERFIS, perfil } from '../profiles';
 import { previa } from '../engine/player';
 import { novoId } from '../audio/dsp';
 import { camada, get, set, setAjustes, setCamada, setProjeto, useEstado } from '../store/store';
@@ -32,24 +32,42 @@ export function Instrumentos() {
   const padrao = useEstado((e) => e.ajustes.instrumento);
   const sel = useEstado((e) => e.projeto.camadas.find((c) => c.id === e.camadaSel));
   const atual = sel?.instrumento ?? padrao;
+  const [cat, setCat] = useState<string | null>(null);
+  const categoria = cat ?? perfil(atual).categoria;
   return (
-    <>
-    <p class="rotulo">{sel ? <>Instrumento de <b>{sel.nome}</b> — toque na camada para soltar e escolher o da próxima</> : 'Instrumento da próxima gravação'}</p>
-    <div class="chips" role="radiogroup" aria-label="Instrumento">
-      {PERFIS.map((p) => (
-        <button
-          key={p.id}
-          role="radio"
-          aria-checked={atual === p.id}
-          class={`chip ${atual === p.id ? 'on' : ''}`}
-          style={{ '--cor': p.cor }}
-          onClick={() => escolherInstrumento(p.id)}
-        >
-          <span>{p.emoji}</span> {p.nome}
-        </button>
-      ))}
-    </div>
-    </>
+    <section class="instrumentos">
+      <p class="rotulo">
+        {sel ? (
+          <>
+            Instrumento de <b>{sel.nome}</b> — toque na camada para soltar e escolher o da próxima
+          </>
+        ) : (
+          'Instrumento da próxima gravação'
+        )}
+      </p>
+      <div class="abas cats" role="tablist" aria-label="Categoria de instrumento">
+        {CATEGORIAS.map((c) => (
+          <button role="tab" aria-selected={c === categoria} class={c === categoria ? 'on' : ''} onClick={() => setCat(c)}>
+            {c}
+            {perfil(atual).categoria === c && <i class="ponto" />}
+          </button>
+        ))}
+      </div>
+      <div class="chips wrap" role="radiogroup" aria-label="Instrumento">
+        {PERFIS.filter((p) => p.categoria === categoria).map((p) => (
+          <button
+            key={p.id}
+            role="radio"
+            aria-checked={atual === p.id}
+            class={`chip ${atual === p.id ? 'on' : ''}`}
+            style={{ '--cor': p.cor }}
+            onClick={() => escolherInstrumento(p.id)}
+          >
+            {p.nome}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -69,7 +87,7 @@ export function VariosInstrumentos({ fechar }: { fechar: () => void }) {
         <div class="chips wrap">
           {PERFIS.filter((p) => p.id !== sel.instrumento).map((p) => (
             <button class={`chip ${marcados.includes(p.id) ? 'on' : ''}`} style={{ '--cor': p.cor }} aria-pressed={marcados.includes(p.id)} onClick={() => alternar(p.id)}>
-              {p.emoji} {p.nome}
+              {p.nome}
             </button>
           ))}
         </div>
