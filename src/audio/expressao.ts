@@ -115,6 +115,7 @@ function medirForma(q: Quadro[], n: NotaSeg, prox?: NotaSeg): Expressao {
   const pico = Math.max(...dbs);
   const k = dbs.findIndex((v) => v >= pico - 3);
   const subida = pts[k].t - pts[0].t;
+  e.subidaMs = Math.round(subida * 1000);
   if (subida <= 0.045) e.seco = true;
   const dur = n.fim - n.inicio;
   if (dur < 0.22 && (!prox || prox.inicio - n.fim >= 0.06)) e.curta = true;

@@ -34,6 +34,8 @@ export interface Expressao {
   curta?: boolean;
   /** Ataque seco (consoante dura: chega ao volume máximo em ≤ 45 ms). */
   seco?: boolean;
+  /** Tempo (ms) até o volume máximo da nota. */
+  subidaMs?: number;
   /** Queda de altura no fim (semitons, negativo) e duração da queda (ms). */
   queda?: number;
   quedaMs?: number;

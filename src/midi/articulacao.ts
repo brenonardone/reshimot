@@ -20,9 +20,37 @@ const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Limiares por nível de realismo (1 = médio, 2 = total). */
 const LIMIARES = {
-  1: { vibCents: 35, ataque: -0.8, glideMs: 60, ghostDb: -11, acentoDb: 5, slideMax: 7, queda: -1.5, cresDb: 6, staccatoSeco: true },
-  2: { vibCents: 22, ataque: -0.5, glideMs: 35, ghostDb: -7, acentoDb: 3, slideMax: 12, queda: -0.8, cresDb: 4, staccatoSeco: false },
+  1: { vibCents: 35, ataque: -0.8, glideMs: 60, ghostDb: -11, acentoDb: 5, slideMax: 7, queda: -1.5, cresDb: 6, subidaMs: 45, staccatoSeco: true },
+  2: { vibCents: 22, ataque: -0.5, glideMs: 35, ghostDb: -7, acentoDb: 3, slideMax: 12, queda: -0.8, cresDb: 4, subidaMs: 60, staccatoSeco: false },
 } as const;
+
+/** Limiares aprendidos com a voz da pessoa ("Ensinar meu jeito"); valem como nível Médio. */
+export interface LimiaresVoz {
+  vibCents?: number;
+  glideMs?: number;
+  ataque?: number;
+  ghostDb?: number;
+  acentoDb?: number;
+  subidaMs?: number;
+  queda?: number;
+  cresDb?: number;
+}
+let pessoais: LimiaresVoz = {};
+export function usarLimiaresVoz(l: LimiaresVoz | undefined) {
+  pessoais = { ...(l ?? {}) };
+}
+
+/** No Total, os limites pessoais ficam mais sensíveis. */
+const SENSIBILIDADE: Required<LimiaresVoz> = { vibCents: 0.75, glideMs: 0.7, ataque: 0.7, ghostDb: 0.7, acentoDb: 0.7, subidaMs: 1.3, queda: 0.6, cresDb: 0.7 };
+
+function limiares(nivel: 1 | 2) {
+  const L: { -readonly [K in keyof (typeof LIMIARES)[1]]: (typeof LIMIARES)[1][K] extends boolean ? boolean : number } = { ...LIMIARES[nivel] };
+  for (const [k, v] of Object.entries(pessoais) as [keyof LimiaresVoz, number][]) {
+    if (v === undefined || !Number.isFinite(v)) continue;
+    L[k] = nivel === 2 ? v * SENSIBILIDADE[k] : v;
+  }
+  return L;
+}
 
 const CORDAS_DEDILHADAS = new Set(['violao', 'guitarra', 'baixo', 'contrabaixo']);
 
@@ -50,14 +78,15 @@ function dbVizinhas(n: RawNote, todas: RawNote[]): number | null {
 export function articulacoesAuto(n: RawNote, todas: RawNote[], nivel: Realismo): Set<Art> {
   const out = new Set<Art>();
   if (!nivel) return out;
-  const L = LIMIARES[nivel];
+  const L = limiares(nivel);
   const e = n.expr ?? {};
   if ((e.vibCents ?? 0) >= L.vibCents) out.add('vibrato');
   if (e.ligada) out.add((e.glideMs ?? 0) >= L.glideMs ? 'slide' : 'legato');
   if (!e.ligada && e.ataque !== undefined && e.ataque <= L.ataque) out.add('bend');
   if (e.queda !== undefined && e.queda <= L.queda) out.add('fall');
   if ((e.cresDb ?? 0) >= L.cresDb) out.add('crescendo');
-  if (e.curta && (e.seco || !L.staccatoSeco)) out.add('staccato');
+  const seco = e.subidaMs !== undefined ? e.subidaMs <= L.subidaMs : !!e.seco;
+  if (e.curta && (seco || !L.staccatoSeco)) out.add('staccato');
   const d = dbVizinhas(n, todas);
   if (d !== null && d <= L.ghostDb) out.add('ghost');
   else if (d !== null && d >= L.acentoDb) out.add('acento');

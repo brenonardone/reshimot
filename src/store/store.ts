@@ -2,11 +2,12 @@ import { createStore } from 'zustand/vanilla';
 import { useEffect, useState } from 'preact/hooks';
 import { novoProjeto, type Ajustes, type Camada, type Projeto } from './model';
 import type { ScaleId } from '../midi/types';
+import { usarLimiaresVoz } from '../midi/articulacao';
 
 export type Fase = 'pronto' | 'contagem' | 'gravando' | 'convertendo';
 export type Tela = 'estudio' | 'biblioteca' | 'ajustes';
 
-export type Modal = { tipo: 'fones'; substituir?: string } | { tipo: 'latencia' } | { tipo: 'renomear' } | { tipo: 'ensinar' };
+export type Modal = { tipo: 'fones'; substituir?: string } | { tipo: 'latencia' } | { tipo: 'renomear' } | { tipo: 'ensinar' } | { tipo: 'tecnicas' };
 
 export interface Deteccao {
   bpm: number;
@@ -52,6 +53,7 @@ const ajustesPadrao: Ajustes = {
   avisoFonesVisto: false,
   autoDetectar: true,
   sonsBateria: {},
+  tecnicasVoz: { limiares: {}, aprendidas: {} },
 };
 
 function lerAjustes(): Ajustes {
@@ -79,6 +81,7 @@ export const store = createStore<Estado>(() => ({
   podeDesfazer: false,
   deteccao: null,
 }));
+usarLimiaresVoz(store.getState().ajustes.tecnicasVoz?.limiares);
 
 /** Hook Preact: re-renderiza quando o valor selecionado muda. */
 export function useEstado<T>(sel: (e: Estado) => T): T {
@@ -96,6 +99,10 @@ export const set = (p: Partial<Estado>) => store.setState(p);
 export function setAjustes(p: Partial<Ajustes>) {
   const ajustes = { ...get().ajustes, ...p };
   store.setState({ ajustes });
+  if (p.tecnicasVoz) {
+    usarLimiaresVoz(p.tecnicasVoz.limiares);
+    store.setState({ projeto: { ...get().projeto } }); // re-renderiza as camadas com os novos limites
+  }
   try {
     localStorage.setItem(AJUSTES_KEY, JSON.stringify(ajustes));
   } catch {

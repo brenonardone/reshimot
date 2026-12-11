@@ -26,6 +26,9 @@ funciona offline depois da primeira visita.
   legato/hammer-on (ligada sem nova sílaba), fall (a altura cai no fim) e crescendo (o volume cresce). Cada perfil lista as que aceita em
   `articulacoes`. No .mid saem como pitch bend (faixa ±12 semitons via RPN), expressão (CC11), duração e velocity. Controle
   em Expressão → Realismo (Desligado/Médio/Total); no piano roll, a ferramenta 〰 Técnica corrige nota a nota.
+- **Como cantar / Ensinar meu jeito**: no estúdio, o quadro "🎤 Como cantar no …" mostra a sílaba e o jeito
+  de cada técnica do instrumento. Em "🎓 Ensinar meu jeito" você grava a voz normal (referência) e um
+  exemplo de cada técnica; o app guarda limites pessoais (em Ajustes locais) e reaplica às camadas na hora.
 - **Metrônomo silencioso** ("💡 Só luz"): a tela pisca no tempo, para gravar sem fone.
   "Gerar em vários instrumentos" cria trilhas separadas.
 - **Bateria por beatbox** (canal 10), classificada pelo timbre de cada ataque:

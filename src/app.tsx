@@ -8,6 +8,7 @@ import { Ajustes } from './ui/Ajustes';
 import type { Tela } from './store/store';
 import { ModalLatencia } from './ui/Loop';
 import { ModalEnsinar } from './ui/Bateria';
+import { ModalTecnicas } from './ui/Tecnicas';
 
 function Avisos() {
   const erro = useEstado((e) => e.erro);
@@ -68,6 +69,7 @@ function Modais() {
     );
   if (modal.tipo === 'latencia') return <ModalLatencia />;
   if (modal.tipo === 'ensinar') return <ModalEnsinar />;
+  if (modal.tipo === 'tecnicas') return <ModalTecnicas />;
   return null;
 }
 

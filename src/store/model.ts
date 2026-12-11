@@ -2,6 +2,16 @@ import type { Detector } from '../audio/detect';
 import type { DrumHit, GridId, Humanize, RawNote, Realismo, RenderSettings, ScaleId } from '../midi/types';
 import { novoId } from '../audio/dsp';
 import type { Treino } from '../audio/onsets';
+import type { LimiaresVoz } from '../midi/articulacao';
+import type { Referencia } from '../audio/calibrar';
+import type { Art } from '../midi/types';
+
+export interface TecnicasVoz {
+  limiares: LimiaresVoz;
+  /** Resumo do exemplo de cada técnica aprendida. */
+  aprendidas: Partial<Record<Art, string>>;
+  referencia?: Referencia;
+}
 
 export interface Camada {
   id: string;
@@ -69,6 +79,8 @@ export interface Ajustes {
   autoDetectar: boolean;
   /** Exemplos do beatbox do usuário ("Ensinar meus sons"). */
   sonsBateria: Treino;
+  /** "Ensinar meu jeito": limites pessoais das técnicas e o que já foi aprendido. */
+  tecnicasVoz: TecnicasVoz;
 }
 
 export const GROOVE_PADRAO: Groove = {

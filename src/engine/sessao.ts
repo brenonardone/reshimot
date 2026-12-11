@@ -250,14 +250,26 @@ export function ajustarDeteccao(acao: 'metade' | 'dobro' | 'desfazer') {
 }
 
 /** "Ensinar meus sons": grava alguns segundos de UMA peça e devolve o timbre de cada ataque. */
-export async function gravarExemplos(segundos = 4): Promise<import('../audio/onsets').Timbre[]> {
+/** Grava alguns segundos de microfone, sem transporte nem metrônomo (para exemplos). */
+async function gravarTrecho(segundos: number): Promise<Float32Array> {
   await iniciarAudio();
   await gravador.abrir();
   parar();
   const t0 = Tone.now() + 0.1;
   gravador.iniciar();
   await new Promise((r) => setTimeout(r, (segundos + 0.25) * 1000));
-  const audio = gravador.parar(t0, t0 + segundos);
+  return gravador.parar(t0, t0 + segundos);
+}
+
+/** Exemplo cantado → notas com as medidas de expressão (para "Ensinar meu jeito"). */
+export async function gravarNotasExemplo(segundos = 4) {
+  const audio = await gravarTrecho(segundos);
+  const { detectarMelodia } = await import('../audio/detect');
+  return (await detectarMelodia(audio, gravador.sampleRate, 'yin')).notas;
+}
+
+export async function gravarExemplos(segundos = 4): Promise<import('../audio/onsets').Timbre[]> {
+  const audio = await gravarTrecho(segundos);
   return detectarAtaques(audio, gravador.sampleRate)
     .sort((a, b) => b.rms - a.rms)
     .slice(0, 8)

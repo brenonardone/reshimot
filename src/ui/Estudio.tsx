@@ -14,6 +14,7 @@ import { PianoRoll } from './PianoRoll';
 import { baixarMidi } from './acoes';
 import { BotaoShuffle, PainelDinamica, PainelGroove, PainelQuantizacao } from './Groove';
 import { GuiaBateria } from './Bateria';
+import { GuiaTecnicas } from './Tecnicas';
 import { perfil } from '../profiles';
 import { useState } from 'preact/hooks';
 
@@ -200,7 +201,7 @@ export function Estudio() {
         <BotaoGravar pequeno={temCamadas} />
       </div>
       <Instrumentos />
-      {bateria && <GuiaBateria />}
+      {bateria ? <GuiaBateria /> : <GuiaTecnicas />}
       <Metronomo />
       <ControleLoop />
       <TomEscala />
