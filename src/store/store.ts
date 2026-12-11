@@ -53,6 +53,7 @@ const ajustesPadrao: Ajustes = {
   avisoFonesVisto: false,
   autoDetectar: true,
   sonsBateria: {},
+  fonte: 'voz',
   tecnicasVoz: { limiares: {}, aprendidas: {} },
 };
 

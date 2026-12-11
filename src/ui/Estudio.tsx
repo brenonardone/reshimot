@@ -4,7 +4,7 @@ import { parar, tocar } from '../engine/player';
 import { set, setAjustes, setProjeto, useEstado } from '../store/store';
 import { compartilhar, novaIdeia, salvar } from './projeto-acoes';
 import { TagsProjeto } from './Tags';
-import { Instrumentos, VariosInstrumentos } from './Instrumentos';
+import { Instrumentos, VariosInstrumentos, Fonte } from './Instrumentos';
 import { ListaCamadas } from './Camadas';
 import { ControleLoop } from './Loop';
 import type { ScaleId } from '../midi/types';
@@ -200,6 +200,7 @@ export function Estudio() {
       <div class="centro">
         <BotaoGravar pequeno={temCamadas} />
       </div>
+      <Fonte />
       <Instrumentos />
       {bateria ? <GuiaBateria /> : <GuiaTecnicas />}
       <Metronomo />

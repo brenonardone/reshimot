@@ -41,8 +41,9 @@ function usePerfilEmFoco(): Profile {
 export function GuiaTecnicas() {
   const prof = usePerfilEmFoco();
   const aprendidas = useEstado((e) => e.ajustes.tecnicasVoz?.aprendidas ?? {});
+  const fonte = useEstado((e) => e.ajustes.fonte ?? 'voz');
   const arts = prof.articulacoes ?? [];
-  if (prof.bateria || !arts.length) return null;
+  if (prof.bateria || !arts.length || fonte === 'instrumento') return null;
   const s = silaba(prof);
   const nAprendidas = arts.filter((a) => aprendidas[a]).length;
   return (

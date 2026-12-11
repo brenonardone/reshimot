@@ -1,5 +1,5 @@
 import { novoId } from './dsp';
-import { quadrosYin, segmentar, type NotaSeg } from './yin';
+import { detectarNotasYin, quadrosYin, segmentar, type NotaSeg } from './yin';
 import { medirExpressao, type NotaComExpressao } from './expressao';
 import type { DrumHit, RawNote } from '../midi/types';
 import type { Ataque } from './onsets';
@@ -13,12 +13,64 @@ export interface ResultadoDeteccao {
 }
 
 /** Detecta a melodia: basic-pitch (IA) com fallback automático para YIN. */
+/**
+ * Acorde batido (rasgueado): as cordas soam com alguns ms de diferença. Notas que começam
+ * dentro da janela viram um bloco só, alinhado à primeira; a mesma nota repetida no bloco some.
+ */
+export function agruparAcordes(notas: NotaSeg[], janela = 0.06): NotaSeg[] {
+  const ord = [...notas].sort((a, b) => a.inicio - b.inicio);
+  const out: NotaSeg[] = [];
+  let bloco: NotaSeg[] = [];
+  const fechar = () => {
+    if (!bloco.length) return;
+    const ini = bloco[0].inicio;
+    const porAltura = new Map<number, NotaSeg>();
+    for (const n of bloco) {
+      const k = Math.round(n.pitch);
+      const v = porAltura.get(k);
+      if (!v) porAltura.set(k, { ...n, inicio: ini });
+      else {
+        v.fim = Math.max(v.fim, n.fim);
+        v.rms = Math.max(v.rms, n.rms);
+      }
+    }
+    out.push(...[...porAltura.values()].sort((a, b) => a.pitch - b.pitch));
+    bloco = [];
+  };
+  for (const n of ord) {
+    if (bloco.length && n.inicio - bloco[0].inicio > janela) fechar();
+    bloco.push(n);
+  }
+  fechar();
+  return out;
+}
+
+export interface OpcoesDeteccao {
+  /** Gravação de um instrumento tocado (violão, teclado…): IA sempre, acordes em bloco, sem medidas de voz. */
+  instrumento?: boolean;
+}
+
+/** Detecta a melodia: basic-pitch (IA) com fallback automático para YIN. */
 export async function detectarMelodia(
   audio: Float32Array,
   sampleRate: number,
   detector: Detector,
   progresso?: (p: number) => void,
+  op: OpcoesDeteccao = {},
 ): Promise<ResultadoDeteccao> {
+  if (op.instrumento) {
+    try {
+      const { detectarNotasBasicPitch } = await import('./basicpitch');
+      return { notas: agruparAcordes(await detectarNotasBasicPitch(audio, sampleRate, progresso)), usado: 'ia' };
+    } catch (e) {
+      console.warn('basic-pitch falhou, usando YIN', e);
+      return {
+        notas: detectarNotasYin(audio, sampleRate),
+        usado: 'yin',
+        aviso: 'A IA não carregou; usei o detector rápido, que pega uma nota por vez (acordes ficam incompletos).',
+      };
+    }
+  }
   // a curva de altura (YIN) serve aos dois detectores: mede vibrato, scoop e deslizes
   const quadros = quadrosYin(audio, sampleRate);
   const comExpr = (notas: NotaSeg[]) => medirExpressao(notas, quadros);

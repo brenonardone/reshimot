@@ -110,3 +110,28 @@ export function VariosInstrumentos({ fechar }: { fechar: () => void }) {
     </div>
   );
 }
+
+/** O que vai ser gravado: voz cantada ou um instrumento tocado (violão, teclado…). */
+export function Fonte() {
+  const fonte = useEstado((e) => e.ajustes.fonte ?? 'voz');
+  const bateria = useEstado((e) => !!perfil(e.ajustes.instrumento).bateria);
+  return (
+    <section class="fonte">
+      <div class="segmentado" role="radiogroup" aria-label="Fonte da gravação">
+        <button role="radio" aria-checked={fonte === 'voz'} class={fonte === 'voz' ? 'on' : ''} onClick={() => setAjustes({ fonte: 'voz' })}>
+          🎤 Voz
+        </button>
+        <button role="radio" aria-checked={fonte === 'instrumento'} class={fonte === 'instrumento' ? 'on' : ''} onClick={() => setAjustes({ fonte: 'instrumento' })}>
+          🎸 Instrumento
+        </button>
+      </div>
+      {fonte === 'instrumento' && (
+        <p class="dica">
+          {bateria
+            ? 'Bata em qualquer coisa: grave = bumbo, médio = caixa, agudo = chimbal. Use “Ensinar meus sons” para os seus.'
+            : 'Toque perto do microfone. Usa a IA (pega acordes), acorde batido vira um bloco só e a altura fica como tocada.'}
+        </p>
+      )}
+    </section>
+  );
+}

@@ -127,7 +127,8 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
   const ehBateria = !!perfil(instrumento).bateria;
   // detecta as duas coisas: assim dá para trocar entre bateria e instrumentos melódicos depois
   const ataques = detectarAtaques(audio, sr, aj.sonsBateria);
-  const det = await detectarMelodia(audio, sr, ehBateria ? 'yin' : aj.detector, (x) => set({ progresso: x }));
+  const tocado = aj.fonte === 'instrumento' && !ehBateria;
+  const det = await detectarMelodia(audio, sr, ehBateria ? 'yin' : aj.detector, (x) => set({ progresso: x }), { instrumento: tocado });
   // Cantou sem metrônomo na 1ª camada? Detecta BPM e tom e alinha o tempo 1 ao primeiro ataque.
   const outras = p.camadas.filter((c) => c.id !== s.substituir);
   let bpm = p.bpm;
@@ -148,7 +149,9 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
     set({
       erro: ehBateria
         ? 'Não ouvi nenhum ataque. Faça o beatbox mais perto do microfone ("tum", "pá", "tss").'
-        : 'Não ouvi nenhuma nota. Cante mais perto do microfone, com sílabas claras ("la la la").',
+        : tocado
+          ? 'Não ouvi nenhuma nota. Toque mais perto do microfone.'
+          : 'Não ouvi nenhuma nota. Cante mais perto do microfone, com sílabas claras ("la la la").',
     });
     if (s.substituir) restaurarMudo(s.substituir);
     return;
@@ -168,6 +171,7 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
     audioId,
     bpmGravacao: bpm,
     voz: false,
+    ...(tocado ? { fonte: 'instrumento' as const } : {}),
   };
   const camadas = antiga ? p.camadas.map((c) => (c.id === antiga.id ? camada : c)) : [...p.camadas, camada];
   let compassos = p.compassos;

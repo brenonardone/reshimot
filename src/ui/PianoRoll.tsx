@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { notasDaCamada } from '../midi/projeto';
+import { notasDaCamada, perfilDaCamada } from '../midi/projeto';
 import { GRADES, nomeNota } from '../midi/theory';
 import { MAPA_GM, NOMES_PECAS } from '../midi/render';
 import { perfil } from '../profiles';
@@ -86,7 +86,7 @@ function apagarNotas(c: Camada, ids: Set<string>) {
 
 /** Aplica novas posições (do que se vê) às notas de origem — um passo de desfazer. */
 function moverNotas(c: Camada, mudancas: { de: MidiNote; para: MidiNote }[]) {
-  const prof = perfil(c.instrumento);
+  const prof = perfilDaCamada(c);
   const por = new Map(mudancas.map((m) => [m.de.id, m]));
   if (prof.bateria) {
     editar(c, {
@@ -109,7 +109,7 @@ function moverNotas(c: Camada, mudancas: { de: MidiNote; para: MidiNote }[]) {
 
 /** Cria notas a partir do que se vê (start/altura/duração finais) — um passo de desfazer. Devolve os ids. */
 function criarNotas(c: Camada, novas: { start: number; pitch: number; dur: number; velocity?: number }[]): string[] {
-  const prof = perfil(c.instrumento);
+  const prof = perfilDaCamada(c);
   const ids: string[] = [];
   if (prof.bateria) {
     const rms = mediana(c.hits.map((h) => h.rms)) || 0.1;

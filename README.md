@@ -29,6 +29,10 @@ funciona offline depois da primeira visita.
 - **Como cantar / Ensinar meu jeito**: no estúdio, o quadro "🎤 Como cantar no …" mostra a sílaba e o jeito
   de cada técnica do instrumento. Em "🎓 Ensinar meu jeito" você grava a voz normal (referência) e um
   exemplo de cada técnica; o app guarda limites pessoais (em Ajustes locais) e reaplica às camadas na hora.
+- **Fonte: Voz / Instrumento**: no modo Instrumento (violão, teclado…), a detecção usa sempre a IA
+  (pega acordes), acorde batido vira um bloco só, a altura fica como tocada (sem a transposição de
+  oitava pensada para a voz) e as técnicas automáticas da voz ficam desligadas. Com Bateria, vale
+  para batidas em qualquer superfície. A fonte fica guardada em cada camada.
 - **Metrônomo silencioso** ("💡 Só luz"): a tela pisca no tempo, para gravar sem fone.
   "Gerar em vários instrumentos" cria trilhas separadas.
 - **Bateria por beatbox** (canal 10), classificada pelo timbre de cada ataque:

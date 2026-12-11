@@ -23,6 +23,7 @@ function Linha({ c, sel }: { c: Camada; sel: boolean }) {
           <span class="bolinha" />
           <span class="txt">{c.nome}</span>
           {!c.nome.startsWith(prof.nome) && <span class="inst">{prof.nome}</span>}
+          {c.fonte === 'instrumento' && <span class="inst">· tocado</span>}
         </button>
         <button class={`mini ${c.mudo ? 'on' : ''}`} aria-pressed={c.mudo} title="Mudo" onClick={() => setCamada(c.id, { mudo: !c.mudo })}>
           M

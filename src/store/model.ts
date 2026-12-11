@@ -32,7 +32,11 @@ export interface Camada {
   bpmGravacao: number;
   /** Tocar a voz original junto. */
   voz: boolean;
+  /** O que foi gravado: voz cantada (padrão) ou um instrumento tocado. */
+  fonte?: Fonte;
 }
+
+export type Fonte = 'voz' | 'instrumento';
 
 export interface Groove {
   grade: GridId;
@@ -79,6 +83,8 @@ export interface Ajustes {
   autoDetectar: boolean;
   /** Exemplos do beatbox do usuário ("Ensinar meus sons"). */
   sonsBateria: Treino;
+  /** Fonte das próximas gravações. */
+  fonte: Fonte;
   /** "Ensinar meu jeito": limites pessoais das técnicas e o que já foi aprendido. */
   tecnicasVoz: TecnicasVoz;
 }
