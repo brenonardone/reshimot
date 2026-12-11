@@ -22,8 +22,9 @@ funciona offline depois da primeira visita.
   (toque ou retângulo) para Copiar, Duplicar, Colar e apagar em grupo; ⤢ abre em tela cheia com zoom.
 - **Técnicas (Realismo)**: o app mede como cada nota foi cantada e aplica a técnica do instrumento:
   vibrato (a voz ondula), slide (desliza da nota anterior sem nova sílaba), bend/scoop (começa abaixo
-  e sobe), ghost (bem mais fraca) e acento (bem mais forte). Cada perfil lista as que aceita em
-  `articulacoes`. No .mid saem como pitch bend (faixa ±12 semitons via RPN) e velocity. Controle
+  e sobe), ghost (bem mais fraca), acento (bem mais forte), staccato (curta e solta, "ta . ta"),
+  legato/hammer-on (ligada sem nova sílaba), fall (a altura cai no fim) e crescendo (o volume cresce). Cada perfil lista as que aceita em
+  `articulacoes`. No .mid saem como pitch bend (faixa ±12 semitons via RPN), expressão (CC11), duração e velocity. Controle
   em Expressão → Realismo (Desligado/Médio/Total); no piano roll, a ferramenta 〰 Técnica corrige nota a nota.
 - **Metrônomo silencioso** ("💡 Só luz"): a tela pisca no tempo, para gravar sem fone.
   "Gerar em vários instrumentos" cria trilhas separadas.

@@ -18,6 +18,8 @@
   "timbre": "synthbaixo",
   "articulacoes": [
     "slide",
-    "acento"
+    "acento",
+    "staccato",
+    "legato"
   ]
 }

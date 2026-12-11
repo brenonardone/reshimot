@@ -17,6 +17,7 @@
   "velocityExtra": 4,
   "timbre": "marimba",
   "articulacoes": [
-    "acento"
+    "acento",
+    "staccato"
   ]
 }

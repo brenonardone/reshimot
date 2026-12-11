@@ -124,3 +124,60 @@ describe('Articulações por instrumento', () => {
     expect(t.pitchBends.at(-1)!.value).toBe(0);
   });
 });
+
+describe('Etapa 2: staccato, legato, fall e crescendo', () => {
+  it('"ta . ta . ta": notas curtas, secas e soltas', async () => {
+    const vol = (t: number) => [0.1, 0.45, 0.8].reduce((s, a) => s + (t >= a && t < a + 0.15 ? Math.min(1, (t - a) / 0.005, (a + 0.15 - t) / 0.01) : 0), 0);
+    const det = await detectarMelodia(voz(1.1, () => 60, vol), SR, 'yin');
+    expect(det.notas).toHaveLength(3);
+    for (const n of det.notas) {
+      expect(n.expr?.curta).toBe(true);
+      expect(n.expr?.seco).toBe(true);
+    }
+  });
+
+  it('crescendo: o volume sobe ao longo da nota', async () => {
+    const vol = (t: number) => (t >= 0.1 && t < 1.3 ? Math.min(1, (t - 0.1) / 0.02, (1.3 - t) / 0.02) * (0.15 + 0.85 * ((t - 0.1) / 1.2)) : 0);
+    const det = await detectarMelodia(voz(1.4, () => 62, vol), SR, 'yin');
+    expect(det.notas).toHaveLength(1);
+    expect(det.notas[0].expr!.cresDb!).toBeGreaterThan(8);
+  });
+
+  it('fall: a nota cai 4 semitons no fim e continua UMA nota', async () => {
+    const alt = (t: number) => (t < 0.9 ? 65 : 65 - 4 * ((t - 0.9) / 0.25) ** 2);
+    const det = await detectarMelodia(voz(1.3, alt, env(0.1, 1.15)), SR, 'yin');
+    expect(det.notas).toHaveLength(1);
+    expect(Math.round(det.notas[0].pitch)).toBe(65);
+    expect(det.notas[0].expr!.queda!).toBeLessThanOrEqual(-1.5);
+  });
+
+  it('legato na guitarra (hammer-on): a anterior emenda e o ataque fica mais suave', () => {
+    const cruas = [n('a', 60, 0, 0.8, 0.2), n('b', 62, 1, 1, 0.2, { ligada: true, glideMs: 10 })];
+    const r = renderizar(cruas, perfil('guitarra'), S());
+    const [a, b] = r;
+    expect(b.art).toEqual(['legato']);
+    expect(a.start + a.dur).toBeCloseTo(1, 5);
+    expect(b.velocity).toBeLessThan(a.velocity);
+  });
+
+  it('staccato encurta; fall termina com bend para baixo; crescendo gera CC11', () => {
+    const st = renderizar([n('s', 60, 0, 0.5, 0.2, { curta: true, seco: true })], perfil('piano'), S())[0];
+    expect(st.art).toEqual(['staccato']);
+    expect(st.dur).toBeLessThanOrEqual(0.25);
+    const fl = renderizar([n('f', 65, 0, 2, 0.2, { queda: -4, quedaMs: 250 })], perfil('sopros'), S())[0];
+    expect(fl.art).toEqual(['fall']);
+    expect(fl.bends!.at(-1)![1]).toBe(-4);
+    expect(renderizar([n('f', 65, 0, 2, 0.2, { queda: -4, quedaMs: 250 })], perfil('piano'), S())[0].art).toBeUndefined();
+    const cr = renderizar([n('c', 62, 0, 2, 0.2, { cresDb: 10 })], perfil('violino'), S())[0];
+    expect(cr.art).toEqual(['crescendo']);
+    expect(cr.cc11![0][1]).toBeLessThan(0.5);
+    expect(cr.cc11!.at(-1)![1]).toBe(1);
+    const midi = new Midi(gerarMidi([{ nome: 'V', perfil: perfil('violino'), notas: [cr] }, { nome: 'S', perfil: perfil('sopros'), notas: [fl] }], 120));
+    expect(midi.tracks[0].controlChanges[11].length).toBeGreaterThan(5);
+    expect(midi.tracks[0].controlChanges[11].at(-1)!.value).toBe(1);
+    const pb = midi.tracks[1].pitchBends;
+    expect(pb.at(-2)!.value).toBeLessThan(-0.3);
+    expect(pb.at(-1)!.value).toBe(0);
+    expect(pb.at(-1)!.ticks).toBeGreaterThan(2 * 480);
+  });
+});

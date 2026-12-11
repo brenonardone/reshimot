@@ -17,6 +17,7 @@
   "velocityExtra": 0,
   "timbre": "glock",
   "articulacoes": [
-    "acento"
+    "acento",
+    "staccato"
   ]
 }

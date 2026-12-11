@@ -18,6 +18,8 @@
   "timbre": "epiano",
   "articulacoes": [
     "ghost",
-    "acento"
+    "acento",
+    "staccato",
+    "legato"
   ]
 }

@@ -93,6 +93,43 @@ function medirAtaque(q: Quadro[], n: NotaSeg): { ataque: number; ataqueMs: numbe
   return { ataque: Math.round(d0 * 10) / 10, ataqueMs: Math.round(ms) };
 }
 
+/** Queda de altura dentro da própria nota (fim caindo). */
+function medirQueda(q: Quadro[], n: NotaSeg): { queda: number; quedaMs: number } | null {
+  const pts = trecho(q, n.inicio, n.fim).filter(comVoz);
+  if (pts.length < 8) return null;
+  const fim = mediana(pts.slice(-3).map((x) => x.midi - n.pitch));
+  if (fim > -0.8) return null;
+  let k = pts.length - 1;
+  while (k > 0 && Math.abs(pts[k].midi - n.pitch) >= 0.3) k--;
+  const ms = (n.fim - pts[k].t) * 1000;
+  if (ms < 40 || ms > 450) return null;
+  return { queda: Math.round(fim * 10) / 10, quedaMs: Math.round(ms) };
+}
+
+/** Ataque seco, nota curta com pausa depois e crescendo/decrescendo. */
+function medirForma(q: Quadro[], n: NotaSeg, prox?: NotaSeg): Expressao {
+  const e: Expressao = {};
+  const pts = trecho(q, n.inicio - 0.02, n.fim);
+  if (pts.length < 3) return e;
+  const dbs = pts.map((x) => db(x.rms));
+  const pico = Math.max(...dbs);
+  const k = dbs.findIndex((v) => v >= pico - 3);
+  const subida = pts[k].t - pts[0].t;
+  if (subida <= 0.045) e.seco = true;
+  const dur = n.fim - n.inicio;
+  if (dur < 0.22 && (!prox || prox.inicio - n.fim >= 0.06)) e.curta = true;
+  if (dur >= 0.4) {
+    const media = (a: number, b: number) => {
+      const v = trecho(q, a, b).filter(comVoz).map((x) => db(x.rms));
+      return v.length ? v.reduce((s, x) => s + x, 0) / v.length : NaN;
+    };
+    const ini = media(n.inicio + 0.06, n.inicio + 0.06 + dur * 0.25);
+    const fim = media(n.fim - 0.05 - dur * 0.25, n.fim - 0.05);
+    if (Number.isFinite(ini) && Number.isFinite(fim)) e.cresDb = Math.round((fim - ini) * 10) / 10;
+  }
+  return e;
+}
+
 /**
  * Absorve pedaços de deslize/scoop e mede a expressão de cada nota.
  * Não altera notas separadas por nova sílaba (queda de volume) — só o que foi "ligado".
@@ -138,8 +175,22 @@ export function medirExpressao(notas: NotaSeg[], q: Quadro[]): NotaComExpressao[
       const a = medirAtaque(q, n);
       if (a) n.expr = { ...n.expr, ...a };
     }
+    // fall: pedacinhos colados depois da nota, descendo, que terminam em silêncio
+    let k = i;
+    while (k + 1 < ord.length && ord[k + 1].fim - ord[k + 1].inicio < CURTA && continua(q, ord[k], ord[k + 1]) && ord[k + 1].pitch <= ord[k].pitch + 0.3) k++;
+    const terminaSozinho = k + 1 >= ord.length || !continua(q, ord[k], ord[k + 1]);
+    if (k > i && terminaSozinho && ord[k].pitch - n.pitch <= -0.8) {
+      n.expr = { ...n.expr, queda: Math.round((ord[k].pitch - n.pitch) * 10) / 10, quedaMs: Math.round((ord[k].fim - ord[i + 1].inicio) * 1000) };
+      n.fim = ord[k].fim;
+      i = k;
+    } else {
+      const f = medirQueda(q, n);
+      if (f) n.expr = { ...n.expr, ...f };
+    }
     const v = medirVibrato(q, n);
     if (v) n.expr = { ...n.expr, vibCents: v.cents, vibHz: v.hz };
+    const forma = medirForma(q, n, ord[i + 1]);
+    if (Object.keys(forma).length) n.expr = { ...n.expr, ...forma };
     out.push(n);
     i++;
   }

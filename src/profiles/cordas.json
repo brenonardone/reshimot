@@ -18,6 +18,9 @@
   "timbre": "cordas",
   "articulacoes": [
     "vibrato",
-    "acento"
+    "acento",
+    "staccato",
+    "legato",
+    "crescendo"
   ]
 }

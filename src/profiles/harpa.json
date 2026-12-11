@@ -17,6 +17,7 @@
   "velocityExtra": 0,
   "timbre": "harpa",
   "articulacoes": [
-    "acento"
+    "acento",
+    "staccato"
   ]
 }

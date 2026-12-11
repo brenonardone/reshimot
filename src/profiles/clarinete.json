@@ -18,6 +18,9 @@
   "timbre": "clarinete",
   "articulacoes": [
     "slide",
-    "acento"
+    "acento",
+    "staccato",
+    "legato",
+    "crescendo"
   ]
 }

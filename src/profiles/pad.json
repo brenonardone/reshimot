@@ -16,5 +16,7 @@
   "velocityExtra": -10,
   "timbre": "pad",
   "categoria": "Synth",
-  "articulacoes": []
+  "articulacoes": [
+    "crescendo"
+  ]
 }

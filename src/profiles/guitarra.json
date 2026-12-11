@@ -21,6 +21,9 @@
     "slide",
     "vibrato",
     "ghost",
-    "acento"
+    "acento",
+    "staccato",
+    "legato",
+    "fall"
   ]
 }

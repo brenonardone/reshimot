@@ -16,5 +16,9 @@
   "gate": 1,
   "velocityExtra": -6,
   "timbre": "orgao",
-  "articulacoes": []
+  "articulacoes": [
+    "staccato",
+    "legato",
+    "crescendo"
+  ]
 }

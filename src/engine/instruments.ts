@@ -22,6 +22,15 @@ function curvaDetune(detune: Tone.Signal<'cents'> | Tone.Param<'cents'>, n: Midi
   for (const [x, v] of b.slice(1)) detune.linearRampToValueAtTime(v * 100, t + x * spb);
 }
 
+/** Crescendo (CC11) na prévia: automação do volume da voz, a partir do volume-base (dB). */
+function curvaVolume(volume: Tone.Param<'decibels'>, base: number, n: MidiNote, t: number, spb: number) {
+  volume.cancelScheduledValues(t);
+  const c = n.cc11 ?? [];
+  const db = (v: number) => base + 20 * Math.log10(Math.max(0.05, v));
+  volume.setValueAtTime(c.length ? db(c[0][1]) : base, t);
+  for (const [x, v] of c.slice(1)) volume.linearRampToValueAtTime(db(v), t + x * spb);
+}
+
 function poli(opts: Record<string, unknown>, efeitos: Tone.ToneAudioNode[] = [], vol = -8, voz: Voz = Tone.Synth): Instrumento {
   const s = new Tone.PolySynth(voz as typeof Tone.Synth, opts as never);
   s.maxPolyphony = 24;
@@ -33,13 +42,14 @@ function poli(opts: Record<string, unknown>, efeitos: Tone.ToneAudioNode[] = [],
   return {
     saida,
     tocar: (n, t, d, spb = 0.5) => {
-      if (!n.bends?.length) return s.triggerAttackRelease(hz(n.pitch), d, t, n.velocity / 127);
+      if (!n.bends?.length && !n.cc11?.length) return s.triggerAttackRelease(hz(n.pitch), d, t, n.velocity / 127);
       if (!solo) {
         solo = new (voz as typeof Tone.Synth)(opts as never);
         solo.volume.value = vol;
         solo.connect(efeitos[0] ?? saida);
       }
       curvaDetune(solo.detune, n, t, spb);
+      curvaVolume(solo.volume, vol, n, t, spb);
       solo.triggerAttackRelease(hz(n.pitch), d, t, n.velocity / 127);
     },
     liberar: () => {
@@ -58,10 +68,12 @@ function poli(opts: Record<string, unknown>, efeitos: Tone.ToneAudioNode[] = [],
 function mono(s: Tone.MonoSynth | Tone.Synth | Tone.FMSynth, efeitos: Tone.ToneAudioNode[] = []): Instrumento {
   const saida = new Tone.Gain(1);
   s.chain(...efeitos, saida);
+  const base = s.volume.value;
   return {
     saida,
     tocar: (n, t, d, spb = 0.5) => {
       curvaDetune(s.detune, n, t, spb);
+      curvaVolume(s.volume, base, n, t, spb);
       s.triggerAttackRelease(hz(n.pitch), d, t, n.velocity / 127);
     },
     liberar: () => s.triggerRelease(),

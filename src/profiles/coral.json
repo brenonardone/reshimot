@@ -19,6 +19,9 @@
   "articulacoes": [
     "vibrato",
     "slide",
-    "acento"
+    "acento",
+    "legato",
+    "fall",
+    "crescendo"
   ]
 }

@@ -37,9 +37,16 @@ export function gerarMidi(trilhas: TrilhaExport[], bpm: number, nome = 'Reshimot
       track.addCC({ number: 6, ticks: 1, value: (FAIXA_BEND + 0.5) / 127 });
       track.addCC({ number: 38, ticks: 1, value: 0 });
     }
+    const inicios = t.notas.map((n) => Math.max(0, Math.round(n.start * PPQ))).sort((a, b) => a - b);
+    /** Volta o controle ao neutro logo depois da nota (antes da próxima começar). */
+    const depois = (ini: number, fim: number) => Math.min(fim + 20, inicios.find((x) => x > ini) ?? Infinity);
     for (const n of t.notas) {
       const ini = Math.max(0, Math.round(n.start * PPQ));
       const dur = Math.max(1, Math.round(n.dur * PPQ));
+      if (!t.perfil.bateria && n.cc11?.length) {
+        for (const [b, v] of n.cc11) track.addCC({ number: 11, ticks: Math.max(0, Math.round((n.start + b) * PPQ)), value: (Math.round(v * 127) + 0.5) / 127 });
+        track.addCC({ number: 11, ticks: depois(ini, ini + dur), value: 1 });
+      }
       track.addNote({ midi: n.pitch, ticks: ini, durationTicks: dur, velocity: n.velocity / 127 });
       if (comBend && n.bends?.length) {
         let ultimo = NaN;
@@ -50,7 +57,7 @@ export function gerarMidi(trilhas: TrilhaExport[], bpm: number, nome = 'Reshimot
           track.addPitchBend({ ticks: tick, value: valor });
           ultimo = valor;
         }
-        if (ultimo !== 0) track.addPitchBend({ ticks: ini + dur, value: 0 });
+        if (ultimo !== 0) track.addPitchBend({ ticks: depois(ini, ini + dur), value: 0 });
       }
     }
   }

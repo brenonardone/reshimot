@@ -20,6 +20,10 @@
     "vibrato",
     "bend",
     "slide",
-    "acento"
+    "acento",
+    "staccato",
+    "legato",
+    "fall",
+    "crescendo"
   ]
 }

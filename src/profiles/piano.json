@@ -18,6 +18,8 @@
   "categoria": "Teclas",
   "articulacoes": [
     "ghost",
-    "acento"
+    "acento",
+    "staccato",
+    "legato"
   ]
 }

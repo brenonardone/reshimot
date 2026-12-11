@@ -21,6 +21,10 @@
     "bend",
     "slide",
     "ghost",
-    "acento"
+    "acento",
+    "staccato",
+    "legato",
+    "fall",
+    "crescendo"
   ]
 }

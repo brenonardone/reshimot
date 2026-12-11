@@ -17,6 +17,7 @@
   "velocityExtra": 0,
   "timbre": "vibrafone",
   "articulacoes": [
-    "acento"
+    "acento",
+    "staccato"
   ]
 }

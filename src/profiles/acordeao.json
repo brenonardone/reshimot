@@ -17,6 +17,9 @@
   "velocityExtra": -4,
   "timbre": "acordeao",
   "articulacoes": [
-    "acento"
+    "acento",
+    "staccato",
+    "legato",
+    "crescendo"
   ]
 }

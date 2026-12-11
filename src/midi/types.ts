@@ -16,8 +16,8 @@ export interface RawNote {
 }
 
 /** Técnicas que a voz consegue indicar. */
-export type Art = 'vibrato' | 'slide' | 'bend' | 'ghost' | 'acento';
-export const ARTS: Art[] = ['vibrato', 'slide', 'bend', 'ghost', 'acento'];
+export type Art = 'vibrato' | 'slide' | 'bend' | 'ghost' | 'acento' | 'staccato' | 'legato' | 'fall' | 'crescendo';
+export const ARTS: Art[] = ['vibrato', 'slide', 'bend', 'ghost', 'acento', 'staccato', 'legato', 'fall', 'crescendo'];
 
 /** Medidas da voz em cada nota (independem do BPM). */
 export interface Expressao {
@@ -30,6 +30,15 @@ export interface Expressao {
   /** Deslizou da nota anterior sem rearticular; tempo do deslize (ms). */
   ligada?: boolean;
   glideMs?: number;
+  /** Nota curta com silêncio depois ("ta . ta"). */
+  curta?: boolean;
+  /** Ataque seco (consoante dura: chega ao volume máximo em ≤ 45 ms). */
+  seco?: boolean;
+  /** Queda de altura no fim (semitons, negativo) e duração da queda (ms). */
+  queda?: number;
+  quedaMs?: number;
+  /** Diferença de volume (dB) entre o fim e o começo da nota (> 0 = cresceu). */
+  cresDb?: number;
 }
 
 export type DrumKind = 'kick' | 'snare' | 'hat' | 'crash';
@@ -61,6 +70,8 @@ export interface MidiNote {
   art?: Art[];
   /** Curva de pitch bend: [batidas desde o início da nota, semitons]. */
   bends?: [number, number][];
+  /** Curva de expressão (CC11): [batidas desde o início, 0–1]. */
+  cc11?: [number, number][];
 }
 
 export interface Profile {
