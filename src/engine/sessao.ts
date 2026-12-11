@@ -126,7 +126,7 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
   const instrumento = antiga?.instrumento ?? aj.instrumento;
   const ehBateria = !!perfil(instrumento).bateria;
   // detecta as duas coisas: assim dá para trocar entre bateria e instrumentos melódicos depois
-  const ataques = detectarAtaques(audio, sr);
+  const ataques = detectarAtaques(audio, sr, aj.sonsBateria);
   const det = await detectarMelodia(audio, sr, ehBateria ? 'yin' : aj.detector, (x) => set({ progresso: x }));
   // Cantou sem metrônomo na 1ª camada? Detecta BPM e tom e alinha o tempo 1 ao primeiro ataque.
   const outras = p.camadas.filter((c) => c.id !== s.substituir);
@@ -247,4 +247,19 @@ export function ajustarDeteccao(acao: 'metade' | 'dobro' | 'desfazer') {
     setProjeto({ camadas, bpm, compassos });
     set({ deteccao: { ...d, bpm } });
   }
+}
+
+/** "Ensinar meus sons": grava alguns segundos de UMA peça e devolve o timbre de cada ataque. */
+export async function gravarExemplos(segundos = 4): Promise<import('../audio/onsets').Timbre[]> {
+  await iniciarAudio();
+  await gravador.abrir();
+  parar();
+  const t0 = Tone.now() + 0.1;
+  gravador.iniciar();
+  await new Promise((r) => setTimeout(r, (segundos + 0.25) * 1000));
+  const audio = gravador.parar(t0, t0 + segundos);
+  return detectarAtaques(audio, gravador.sampleRate)
+    .sort((a, b) => b.rms - a.rms)
+    .slice(0, 8)
+    .map(({ centroide, grave, decaimento }) => ({ centroide, grave, decaimento }));
 }

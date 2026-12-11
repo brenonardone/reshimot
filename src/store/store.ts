@@ -6,7 +6,7 @@ import type { ScaleId } from '../midi/types';
 export type Fase = 'pronto' | 'contagem' | 'gravando' | 'convertendo';
 export type Tela = 'estudio' | 'biblioteca' | 'ajustes';
 
-export type Modal = { tipo: 'fones'; substituir?: string } | { tipo: 'latencia' } | { tipo: 'renomear' };
+export type Modal = { tipo: 'fones'; substituir?: string } | { tipo: 'latencia' } | { tipo: 'renomear' } | { tipo: 'ensinar' };
 
 export interface Deteccao {
   bpm: number;
@@ -50,6 +50,7 @@ const ajustesPadrao: Ajustes = {
   instrumento: 'piano',
   avisoFonesVisto: false,
   autoDetectar: true,
+  sonsBateria: {},
 };
 
 function lerAjustes(): Ajustes {

@@ -11,7 +11,9 @@ export interface RawNote {
   manual?: boolean;
 }
 
-export type DrumKind = 'kick' | 'snare' | 'hat';
+export type DrumKind = 'kick' | 'snare' | 'hat' | 'crash';
+
+export const PECAS: DrumKind[] = ['kick', 'snare', 'hat', 'crash'];
 
 /** Ataque percussivo (beatbox) detectado por onset. */
 export interface DrumHit {
@@ -20,6 +22,10 @@ export interface DrumHit {
   start: number;
   dur: number;
   rms: number;
+  /** Timbre medido (para reclassificar depois de "Ensinar meus sons"). */
+  centroide?: number;
+  grave?: number;
+  decaimento?: number;
 }
 
 /** Nota final, pronta para tocar/exportar (tempo em batidas). */
@@ -56,7 +62,7 @@ export interface Profile {
   timbre: string;
   bateria?: boolean;
   /** Mapa de peças para notas GM (canal 10). */
-  mapaBateria?: Record<DrumKind, number>;
+  mapaBateria?: Partial<Record<DrumKind, number>>;
   cor: string;
   emoji: string;
 }

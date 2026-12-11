@@ -1,4 +1,4 @@
-// Piano roll: toque apaga, arrastar move, desfazer, régua trava trecho.
+// Piano roll: modo Ver não edita; Apagar, Mover, Desenhar, desfazer; régua trava trecho.
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -32,16 +32,22 @@ const { Midi } = require('@tonejs/midi');
   const hi = Math.max(...antes.map((n) => n.midi)) + 2;
   const linhas = Math.max(12, hi - lo + 1);
   const h = (260 - 22) / linhas;
-  const pos = (n) => ({ x: cv.x + 30 + ((n.b + n.d * 0.3) / total) * (cv.width - 30), y: cv.y + 260 - (n.midi - lo + 1) * h + h / 2 });
-  // 1) toque apaga a 1ª nota
+  const ESQ = 54;
+  const pos = (n) => ({ x: cv.x + ESQ + ((n.b + n.d * 0.3) / total) * (cv.width - ESQ), y: cv.y + 260 - (n.midi - lo + 1) * h + h / 2 });
+  // 0) no modo Ver, tocar na nota não apaga
   let q = pos(antes[0]);
+  await p.mouse.click(q.x, q.y);
+  const emVer = await baixar();
+  // 1) Apagar: toque apaga a 1ª nota
+  await p.getByRole('radio', { name: /Apagar/ }).click();
   await p.mouse.click(q.x, q.y);
   await p.waitForTimeout(200);
   const depoisApagar = await baixar();
   // 2) desfazer
   await p.getByRole('button', { name: 'Desfazer' }).click();
   const depoisDesfazer = await baixar();
-  // 3) arrastar a 2ª nota 2 semitons para cima
+  // 3) Mover: arrastar a 2ª nota 2 semitons para cima
+  await p.getByRole('radio', { name: /Mover/ }).click();
   q = pos(antes[1]);
   await p.mouse.move(q.x, q.y);
   await p.mouse.down();
@@ -49,12 +55,18 @@ const { Midi } = require('@tonejs/midi');
   await p.mouse.move(q.x + 3, q.y - 2 * h, { steps: 4 });
   await p.mouse.up();
   const depoisMover = await baixar();
+  // 3b) Desenhar: toque num espaço vazio (no topo, última batida) cria uma nota
+  await p.getByRole('radio', { name: /Desenhar/ }).click();
+  await p.mouse.click(cv.x + ESQ + ((total - 0.9) / total) * (cv.width - ESQ), cv.y + 22 + h / 2);
+  const depoisDesenhar = await baixar();
   // 4) régua: trava o compasso 2
-  await p.mouse.click(cv.x + 30 + ((4.5) / total) * (cv.width - 30), cv.y + 10);
+  await p.mouse.click(cv.x + ESQ + (4.5 / total) * (cv.width - ESQ), cv.y + 10);
   const trecho = await p.locator('.pr-barra .dica').innerText();
   await p.screenshot({ path: process.env.SHOT || '/tmp/ed.png' });
   const r = {
     antes: antes.length,
+    emVer: emVer.length,
+    depoisDesenhar: depoisMover.length + '→' + depoisDesenhar.length,
     depoisApagar: depoisApagar.length,
     depoisDesfazer: depoisDesfazer.length,
     nota2: [antes[1].midi, depoisMover.find((n) => Math.abs(n.b - antes[1].b) < 0.3)?.midi],
@@ -63,6 +75,6 @@ const { Midi } = require('@tonejs/midi');
   };
   console.log(JSON.stringify(r));
   await b.close();
-  const ok = r.depoisApagar === r.antes - 1 && r.depoisDesfazer === r.antes && r.nota2[1] === r.nota2[0] + 2 && trecho.includes('compasso 2') && !errs.length;
+  const ok = emVer.length === antes.length && depoisDesenhar.length === depoisMover.length + 1 && r.depoisApagar === r.antes - 1 && r.depoisDesfazer === r.antes && r.nota2[1] === r.nota2[0] + 2 && trecho.includes('compasso 2') && !errs.length;
   if (!ok) process.exit(1);
 })();

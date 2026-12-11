@@ -12,12 +12,14 @@ import { BotaoGravar } from './BotaoGravar';
 import { ControleBpm } from './Bpm';
 import { PianoRoll } from './PianoRoll';
 import { baixarMidi } from './acoes';
-import { PainelDinamica, PainelGroove, PainelQuantizacao } from './Groove';
+import { BotaoShuffle, PainelDinamica, PainelGroove, PainelQuantizacao } from './Groove';
+import { GuiaBateria } from './Bateria';
+import { perfil } from '../profiles';
 import { useState } from 'preact/hooks';
 
 type Aba = 'groove' | 'grade' | 'dinamica';
 const ABAS: [Aba, string][] = [
-  ['groove', 'Groove'],
+  ['groove', 'Swing'],
   ['grade', 'Grade e escala'],
   ['dinamica', 'Dinâmica'],
 ];
@@ -146,6 +148,11 @@ function Edicao() {
 
 export function Estudio() {
   const temCamadas = useEstado((e) => e.projeto.camadas.length > 0);
+  // guia de beatbox quando o instrumento em foco é a bateria
+  const bateria = useEstado((e) => {
+    const c = e.projeto.camadas.find((x) => x.id === e.camadaSel);
+    return !!perfil(c?.instrumento ?? e.ajustes.instrumento).bateria;
+  });
   const nome = useEstado((e) => e.projeto.nome);
   return (
     <main class="estudio">
@@ -161,7 +168,7 @@ export function Estudio() {
             <h1>{nome} ✎</h1>
           </button>
         ) : (
-          <h1>Solfejo</h1>
+          <h1>Reshimot</h1>
         )}
         {temCamadas && (
           <button class="link" onClick={novaIdeia}>
@@ -176,12 +183,14 @@ export function Estudio() {
         <>
           <PianoRoll />
           <Acoes />
+          <BotaoShuffle />
         </>
       )}
       <div class="centro">
         <BotaoGravar pequeno={temCamadas} />
       </div>
       <Instrumentos />
+      {bateria && <GuiaBateria />}
       <Metronomo />
       <ControleLoop />
       <TomEscala />

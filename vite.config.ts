@@ -24,8 +24,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Solfejo — voz para MIDI',
-        short_name: 'Solfejo',
+        name: 'Reshimot — voz para MIDI',
+        short_name: 'Reshimot',
         description: 'Cante uma ideia e transforme em MIDI.',
         lang: 'pt-BR',
         theme_color: '#0f1115',

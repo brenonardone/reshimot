@@ -1,13 +1,24 @@
 import type { DrumKind } from '../midi/types';
 import { fft, mediana, reamostrar } from './dsp';
 
-export interface Ataque {
+/** Características do som logo após o ataque. */
+export interface Timbre {
+  /** Centróide espectral (Hz): onde está o "brilho" do som. */
+  centroide: number;
+  /** Fração da energia abaixo de 200 Hz. */
+  grave: number;
+  /** Tempo (s) até o som cair a 20% do pico. */
+  decaimento: number;
+}
+
+export interface Ataque extends Timbre {
   t: number;
   kind: DrumKind;
   rms: number;
-  /** Centróide espectral (Hz) — útil para depurar a classificação. */
-  centroide: number;
 }
+
+/** Exemplos gravados pelo usuário em "Ensinar meus sons". */
+export type Treino = Partial<Record<DrumKind, Timbre[]>>;
 
 const SR = 22050;
 const N = 1024;
@@ -18,7 +29,7 @@ const HOP = 256;
  * adaptativo e classifica pelo timbre logo após o ataque:
  * grave = bumbo, médio = caixa, agudo = chimbal.
  */
-export function detectarAtaques(audio: Float32Array, sampleRate: number): Ataque[] {
+export function detectarAtaques(audio: Float32Array, sampleRate: number, treino?: Treino): Ataque[] {
   const x = reamostrar(audio, sampleRate, SR);
   const nq = Math.floor((x.length - N) / HOP) + 1;
   if (nq < 3) return [];
@@ -69,7 +80,8 @@ export function detectarAtaques(audio: Float32Array, sampleRate: number): Ataque
   return picos.map((q) => {
     const t = refinar(x, q * HOP);
     const c = timbre(x, Math.floor(t * SR));
-    return { t, kind: classificar(c.centroide, c.grave), rms: c.rms, centroide: c.centroide };
+    const f = { centroide: c.centroide, grave: c.grave, decaimento: decaimento(x, Math.floor(t * SR)) };
+    return { t, ...f, kind: classificarComTreino(f, treino), rms: c.rms };
   });
 }
 
@@ -113,8 +125,48 @@ function timbre(x: Float32Array, ini: number) {
   return { centroide: soma ? pond / soma : 0, grave: soma ? grave / soma : 0, rms: Math.sqrt(e / N) };
 }
 
-export function classificar(centroide: number, fracGrave: number): DrumKind {
-  if (fracGrave > 0.4 || centroide < 600) return 'kick';
-  if (centroide > 4800) return 'hat';
+/** Regras padrão: grave = bumbo; agudo curto = chimbal; agudo longo = prato; o resto = caixa. */
+export function classificar(f: Timbre): DrumKind {
+  if (f.grave > 0.4 || f.centroide < 600) return 'kick';
+  if (f.centroide > 4800) return f.decaimento > 0.25 ? 'crash' : 'hat';
   return 'snare';
+}
+
+const vetor = (f: Timbre) => [Math.log2(Math.max(50, f.centroide)), f.grave * 4, Math.log2(Math.max(0.01, f.decaimento))];
+
+/** Com exemplos do usuário: vizinho mais próximo (médias por peça); sem exemplos, regras padrão. */
+export function classificarComTreino(f: Timbre, treino?: Treino): DrumKind {
+  const pecas = Object.entries(treino ?? {}).filter(([, v]) => v && v.length) as [DrumKind, Timbre[]][];
+  if (pecas.length < 2) return classificar(f);
+  const v = vetor(f);
+  let melhor: DrumKind = classificar(f);
+  let dist = Infinity;
+  for (const [kind, exs] of pecas) {
+    const m = [0, 1, 2].map((i) => exs.reduce((s, e) => s + vetor(e)[i], 0) / exs.length);
+    const d = Math.hypot(v[0] - m[0], v[1] - m[1], (v[2] - m[2]) * 0.7);
+    if (d < dist) {
+      dist = d;
+      melhor = kind;
+    }
+  }
+  return melhor;
+}
+
+/** Quanto tempo o som leva para cair a 20% do pico (até 1 s). */
+function decaimento(x: Float32Array, ini: number): number {
+  const B = 220; // 10 ms
+  let pico = 0;
+  let iPico = ini;
+  for (let i = ini; i < Math.min(x.length, ini + B * 6); i += B) {
+    const r = Math.sqrt(x.subarray(i, i + B).reduce((s, v) => s + v * v, 0) / B);
+    if (r > pico) {
+      pico = r;
+      iPico = i;
+    }
+  }
+  for (let i = iPico; i < Math.min(x.length, ini + SR); i += B) {
+    const r = Math.sqrt(x.subarray(i, i + B).reduce((s, v) => s + v * v, 0) / B);
+    if (r < pico * 0.2) return (i - ini) / SR;
+  }
+  return 1;
 }

@@ -7,6 +7,7 @@ import { Biblioteca } from './ui/Biblioteca';
 import { Ajustes } from './ui/Ajustes';
 import type { Tela } from './store/store';
 import { ModalLatencia } from './ui/Loop';
+import { ModalEnsinar } from './ui/Bateria';
 
 function Avisos() {
   const erro = useEstado((e) => e.erro);
@@ -56,6 +57,7 @@ function Modais() {
       </div>
     );
   if (modal.tipo === 'latencia') return <ModalLatencia />;
+  if (modal.tipo === 'ensinar') return <ModalEnsinar />;
   return null;
 }
 

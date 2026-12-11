@@ -60,13 +60,13 @@ function salvar(nome: string, audio: Float32Array, meta: object) {
   const notas = pos.map((p, i) => ({ pitch: alts[i], inicio: +(0.3 + p * b).toFixed(4), fim: +(0.3 + (p + durs[i]) * b - 0.04).toFixed(4) }));
   salvar('04-riff-swing-la-menor', cantar(notas, notas[notas.length - 1].fim + 0.5, { seed: 44, ruido: 0.008 }), { bpm, tom: 'A menor', tipo: 'melodia', swing: 62, notas });
 }
-// 5) Beatbox: bumbo / caixa / chimbal, 100 BPM
+// 5) Beatbox: bumbo / caixa / chimbal / prato, 100 BPM
 {
   const bpm = 100;
   const b = 60 / bpm;
-  const padrao: ['kick' | 'snare' | 'hat', number][] = [
-    ['kick', 0], ['hat', 0.5], ['snare', 1], ['hat', 1.5], ['kick', 2], ['kick', 2.5], ['snare', 3], ['hat', 3.5],
-    ['kick', 4], ['hat', 4.5], ['snare', 5], ['hat', 5.5], ['kick', 6], ['hat', 6.5], ['snare', 7], ['snare', 7.5],
+  const padrao: ['kick' | 'snare' | 'hat' | 'crash', number][] = [
+    ['crash', 0], ['snare', 1], ['hat', 1.5], ['kick', 2], ['kick', 2.5], ['snare', 3], ['hat', 3.5],
+    ['crash', 4], ['snare', 5], ['hat', 5.5], ['kick', 6], ['hat', 6.5], ['snare', 7], ['snare', 7.5],
   ];
   const hits = padrao.map(([kind, p]) => ({ kind, t: +(0.3 + p * b).toFixed(4) }));
   salvar('05-beatbox', beatbox(hits, 0.3 + 8 * b + 0.5), { bpm, tipo: 'bateria', hits });

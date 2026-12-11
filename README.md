@@ -1,4 +1,4 @@
-# Solfejo 🎙️→🎹
+# Reshimot 🎙️→🎹
 
 PWA mobile-first que transforma voz cantada (solfejo, "la la la") e beatbox em **MIDI**.
 Uso pessoal, para capturar ideias rápido no celular. Tudo roda no aparelho: sem servidor,
@@ -13,17 +13,30 @@ funciona offline depois da primeira visita.
   fallback para YIN monofônico (instantâneo). Escolha em Ajustes.
 - **BPM** 40–240 com +/−, tap tempo; mudar o BPM depois não exige regravar (notas são guardadas em tempos).
   Cantando **sem metrônomo**, o app detecta **BPM e tom** sozinho (com botões ½×, 2× e desfazer).
-- **Instrumentos** em JSON (`src/profiles/`): Piano, Pad, Baixo, Guitarra, Sopros e Bateria
-  (beatbox → bumbo/caixa/chimbal no canal 10). "Gerar em vários instrumentos" cria trilhas separadas.
-- **Groove**: botão SHUFFLE (Reto 50%, Swing leve 58%, Swing 62%, Shuffle 66%, Groove 16 54%),
+- **Instrumentos** em JSON (`src/profiles/`): Piano, Pad, Baixo, Guitarra, Sopros e Bateria.
+  "Gerar em vários instrumentos" cria trilhas separadas.
+- **Bateria por beatbox** (canal 10), classificada pelo timbre de cada ataque:
+  | Peça | Faça | Nota GM |
+  |---|---|---|
+  | Bumbo | "tum", "bum" — grave e curto | 36 |
+  | Caixa | "pá", "ka", "pf" — estalado | 38 |
+  | Chimbal | "ts" — agudo e curto | 42 |
+  | Prato | "tssshhh" — agudo e longo | 49 |
+
+  **Ensinar meus sons**: grave 4–6 repetições de cada peça e o app passa a reconhecer o *seu*
+  beatbox (e pode reaplicar isso a uma camada já gravada). No piano roll, cada linha é uma peça:
+  arraste um ataque para outra linha para trocar a peça.
+- **Groove**: botão SHUFFLE (logo abaixo de Tocar/Baixar) (Reto 50%, Swing leve 58%, Swing 62%, Shuffle 66%, Groove 16 54%),
   intensidade 50–75%, "surpreenda-me". Troca ao vivo enquanto o loop toca.
 - **Quantização** 1/4, 1/8, 1/16, tercina com força 0–100%; **ajustar à escala**.
 - **Dinâmica**: velocity pelo volume de cada nota, expressão 0–100%, humanizar tempo/força.
 - **Camadas em loop**: travar loop (1/2/4/8 compassos), gravar por cima com as outras tocando,
   cadeado por camada, mudo/solo/volume, voz original, regravar/apagar/trocar instrumento,
   calibração de latência.
-- **Piano roll**: toque na nota apaga, arraste move, borda ajusta duração, desfazer;
-  toque nos números dos compassos para **travar um trecho** e repeti-lo.
+- **Piano roll com modo de edição**: 👁 Ver (só ouvir; a página rola normalmente),
+  ✥ Mover (arrasta; borda direita muda a duração), ⌫ Apagar (toque), ✏ Desenhar (toque cria,
+  arrastar alonga) e ↶ desfazer. Edita ao vivo enquanto o loop toca. Toque nos números dos
+  compassos para **travar um trecho** e repeti-lo.
 - **Biblioteca** (IndexedDB): nome automático, data, instrumentos, BPM, tom, tags (refrão, riff,
   verso…), favoritos, áudio original salvo junto; renomear, apagar, regerar como variação.
 - **Compartilhar** o .mid pela Web Share API (WhatsApp, Drive, e-mail…).
@@ -55,7 +68,7 @@ node tests/e2e/smoke.cjs 01-escala-do-maior yin   # outro terminal; também: cam
 ## Amostras e testes de precisão
 
 `/amostras` tem 5 áudios de teste (escala, "la la la" repetido, voz grave com saltos, riff com swing
-em Lá menor, beatbox) e um `.json` com as notas esperadas. Os testes comparam notas esperadas ×
+em Lá menor, beatbox com prato) e um `.json` com as notas esperadas. Os testes comparam notas esperadas ×
 detectadas com tolerância de **±50 cents** e **±80 ms**. Você pode colocar gravações suas na pasta
 com um `.json` no mesmo formato (`tipo: "melodia"` com `notas: [{pitch, inicio, fim}]`, ou
 `tipo: "bateria"` com `hits: [{kind, t}]`) e elas entram nos testes.

@@ -21,5 +21,5 @@ export function trilhasDoProjeto(p: Projeto): TrilhaExport[] {
 }
 
 export function midiDoProjeto(p: Projeto): Uint8Array {
-  return gerarMidi(trilhasDoProjeto(p), p.bpm, p.nome || 'Solfejo', p.compasso);
+  return gerarMidi(trilhasDoProjeto(p), p.bpm, p.nome || 'Reshimot', p.compasso);
 }

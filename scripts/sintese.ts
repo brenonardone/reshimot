@@ -59,13 +59,13 @@ export function cantar(notas: NotaEsperada[], dur: number, o: Opcoes = {}): Floa
 }
 
 /** Sons de beatbox simples: bumbo (grave), caixa (médio), chimbal (agudo). */
-export function beatbox(hits: { kind: 'kick' | 'snare' | 'hat'; t: number }[], dur: number, sr = 44100, seed = 3): Float32Array {
+export function beatbox(hits: { kind: 'kick' | 'snare' | 'hat' | 'crash'; t: number }[], dur: number, sr = 44100, seed = 3): Float32Array {
   const rnd = prng(seed);
   const out = new Float32Array(Math.ceil(dur * sr));
   let hp = 0, prev = 0, bp1 = 0, bp2 = 0;
   for (const h of hits) {
     const a = Math.floor(h.t * sr);
-    const len = Math.floor((h.kind === 'kick' ? 0.18 : h.kind === 'snare' ? 0.15 : 0.07) * sr);
+    const len = Math.floor((h.kind === 'kick' ? 0.18 : h.kind === 'snare' ? 0.15 : h.kind === 'crash' ? 0.9 : 0.07) * sr);
     let fase = 0;
     for (let i = 0; i < len && a + i < out.length; i++) {
       const t = i / sr;
@@ -80,6 +80,11 @@ export function beatbox(hits: { kind: 'kick' | 'snare' | 'hat'; t: number }[], d
         bp1 += 0.35 * (n - bp1);
         bp2 += 0.35 * (bp1 - bp2);
         s = (bp1 - bp2) * 2.2 * Math.exp(-t * 22) + 0.25 * Math.sin(2 * Math.PI * 220 * t) * Math.exp(-t * 30);
+      } else if (h.kind === 'crash') {
+        // "tsssshhh" longo: ruído passa-alta com decaimento lento
+        hp = 0.92 * (hp + n - prev);
+        prev = n;
+        s = hp * 0.5 * Math.exp(-t * 4.5);
       } else {
         // ruído passa-alta
         hp = 0.92 * (hp + n - prev);

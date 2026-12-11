@@ -19,12 +19,12 @@ export function surpreenda() {
 }
 
 /** Botão SHUFFLE em destaque + intensidade. Troca na hora, inclusive tocando em loop. */
-export function PainelGroove() {
+/** Botão SHUFFLE (cicla os presets) + "surpreenda-me". Fica em destaque no estúdio. */
+export function BotaoShuffle() {
   const g = useEstado((e) => e.projeto.groove);
   const preset = presetAtual(g.swing, g.swingGrade);
   return (
-    <section class="painel">
-      <div class="shuffle-linha">
+    <div class="shuffle-linha">
         <button
           class={`shuffle ${g.swing > 50 ? 'on' : ''}`}
           onClick={() => {
@@ -45,7 +45,14 @@ export function PainelGroove() {
           <span>🎲</span>
           Surpreenda-me
         </button>
-      </div>
+    </div>
+  );
+}
+
+export function PainelGroove() {
+  const g = useEstado((e) => e.projeto.groove);
+  return (
+    <section class="painel">
       <label class="slider">
         <span>
           Intensidade <b>{g.swing}%</b> {g.swingGrade === 16 ? '(semicolcheias)' : '(colcheias)'}

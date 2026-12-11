@@ -58,19 +58,23 @@ function bateria(prof: Profile): Instrumento {
   const hatF = new Tone.Filter(8000, 'highpass').connect(saida);
   hat.connect(hatF);
   hat.volume.value = -12;
-  const mapa = prof.mapaBateria ?? { kick: 36, snare: 38, hat: 42 };
+  const prato = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 1.2, release: 0.4 }, harmonicity: 5.1, modulationIndex: 32, resonance: 5000, octaves: 1.5 }).connect(saida);
+  prato.frequency.value = 300;
+  prato.volume.value = -20;
+  const mapa = { kick: 36, snare: 38, hat: 42, crash: 49, ...prof.mapaBateria };
   return {
     saida,
     tocar: (n, t) => {
       const v = n.velocity / 127;
-      if (n.pitch === mapa.kick || n.pitch <= 36) kick.triggerAttackRelease('C1', 0.2, t, v);
+      if (n.pitch === mapa.crash) prato.triggerAttackRelease(300, 1, t, v);
+      else if (n.pitch === mapa.kick || n.pitch <= 36) kick.triggerAttackRelease('C1', 0.2, t, v);
       else if (n.pitch === mapa.snare || n.pitch <= 40) {
         snare.triggerAttackRelease(0.15, t, v);
         corpo.triggerAttackRelease('G2', 0.08, t, v);
       } else hat.triggerAttackRelease(0.05, t, v);
     },
     liberar: () => {},
-    dispose: () => [kick, snare, snareF, corpo, hat, hatF, saida].forEach((x) => x.dispose()),
+    dispose: () => [kick, snare, snareF, corpo, hat, hatF, prato, saida].forEach((x) => x.dispose()),
   };
 }
 

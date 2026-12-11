@@ -1,6 +1,6 @@
 import { mediana, prng } from '../audio/dsp';
 import { ajustarAEscala, GRADES } from './theory';
-import type { DrumHit, MidiNote, Profile, RawNote, RenderSettings } from './types';
+import type { DrumKind, DrumHit, MidiNote, Profile, RawNote, RenderSettings } from './types';
 
 /** Converte ms em batidas no andamento dado. */
 export const msParaBatidas = (ms: number, bpm: number) => (ms / 1000) * (bpm / 60);
@@ -183,9 +183,9 @@ export function renderizar(notes: RawNote[], prof: Profile, s: RenderSettings, o
 
 /** Bateria: ataques → notas GM no canal 10 (bumbo 36, caixa 38, chimbal 42). Sem altura. */
 export function renderizarBateria(hits: DrumHit[], prof: Profile, s: RenderSettings, opts: RenderOpts = {}): MidiNote[] {
-  const mapa = prof.mapaBateria ?? { kick: 36, snare: 38, hat: 42 };
+  const mapa = { ...MAPA_GM, ...prof.mapaBateria };
   const rmsMax = Math.max(1e-9, ...hits.map((h) => h.rms));
-  let out: MidiNote[] = hits.map((h) => ({ id: h.id, pitch: mapa[h.kind], start: h.start, dur: 0.25, velocity: velocityDoRms(h.rms, rmsMax) }));
+  let out: MidiNote[] = hits.map((h) => ({ id: h.id, pitch: mapa[h.kind], start: h.start, dur: h.kind === 'crash' ? 1 : 0.25, velocity: velocityDoRms(h.rms, rmsMax) }));
   const g = GRADES[s.grade].batidas;
   if (g > 0 && s.forca > 0) out = out.map((n) => ({ ...n, start: Math.max(0, n.start + (Math.round(n.start / g) * g - n.start) * s.forca) }));
   // mesma peça duas vezes no mesmo lugar (após quantizar): fica a mais forte
@@ -197,8 +197,12 @@ export function renderizarBateria(hits: DrumHit[], prof: Profile, s: RenderSetti
   }
   out = aplicarExpressao([...vistos.values()], s.expressao).map((n) => ({ ...n, velocity: clampVel(n.velocity + prof.velocityExtra) }));
   if (!opts.semGroove) {
-    out = swingNotas(out, s.swing, s.swingGrade).map((n) => ({ ...n, dur: 0.25 }));
+    out = swingNotas(out, s.swing, s.swingGrade).map((n) => ({ ...n, dur: n.pitch === mapa.crash ? 1 : 0.25 }));
     out = humanizar(out, s.humanizar.tempoMs, s.humanizar.velocity, s.humanizar.seed, s.bpm);
   }
   return out.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
 }
+
+/** Notas GM padrão das peças (canal 10). */
+export const MAPA_GM: Record<DrumKind, number> = { kick: 36, snare: 38, hat: 42, crash: 49 };
+export const NOMES_PECAS: Record<DrumKind, string> = { kick: 'Bumbo', snare: 'Caixa', hat: 'Chimbal', crash: 'Prato' };

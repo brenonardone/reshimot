@@ -47,5 +47,14 @@ export function paraBatidas(notas: NotaSeg[], bpm: number, offsetSeg = 0): RawNo
 
 export function ataquesParaBatidas(ataques: Ataque[], bpm: number, offsetSeg = 0): DrumHit[] {
   const k = bpm / 60;
-  return ataques.map((a) => ({ id: novoId('h'), kind: a.kind, start: Math.max(0, (a.t - offsetSeg) * k), dur: 0.25, rms: a.rms }));
+  return ataques.map((a) => ({
+    id: novoId('h'),
+    kind: a.kind,
+    start: Math.max(0, (a.t - offsetSeg) * k),
+    dur: 0.25,
+    rms: a.rms,
+    centroide: a.centroide,
+    grave: a.grave,
+    decaimento: a.decaimento,
+  }));
 }

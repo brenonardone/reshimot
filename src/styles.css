@@ -81,7 +81,8 @@ select, input[type='text'], input[type='search'] {
 
 /* resultado */
 .resultado { display: flex; flex-direction: column; gap: 10px; }
-.pianoroll { position: relative; background: var(--bg2); border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; touch-action: none; }
+.pianoroll { position: relative; background: var(--bg2); border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; touch-action: pan-y; }
+.pianoroll.editando { touch-action: none; border-color: var(--acento); }
 .pianoroll canvas { display: block; }
 .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .acoes > * { flex: 1; }
@@ -196,3 +197,18 @@ input[type='range'] { width: 100%; height: 36px; accent-color: var(--acento); }
 .pr-barra .dica { flex: 1; font-size: 12px; }
 .acoes-principais .acao { font-size: 15px; white-space: nowrap; padding: 10px 6px; }
 .deteccao { display: flex; align-items: center; gap: 6px; background: #1b2440; border: 1px solid var(--acento); border-radius: 14px; padding: 6px 6px 6px 12px; } .deteccao span { flex: 1; font-size: 14px; }
+
+/* bateria */
+.guia-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.guia-item { background: var(--bg); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.guia-item span { color: var(--amarelo); font-weight: 600; }
+.guia-item small { color: var(--txt2); font-size: 12px; }
+.ensinar { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.ensinar li { display: grid; grid-template-columns: 1fr auto 110px; gap: 8px; align-items: center; }
+.ensinar small { color: var(--txt2); }
+.acao.gravando { border-color: var(--rec); color: var(--rec); }
+.ferramentas { display: flex; gap: 4px; background: var(--bg2); border: 1px solid var(--borda); border-radius: 12px; padding: 3px; }
+.ferramentas button { flex: 1; background: none; border: none; border-radius: 9px; min-height: 42px; color: var(--txt2); font-size: 13px; font-weight: 600; white-space: nowrap; padding: 0 4px; }
+.ferramentas button span { font-size: 15px; }
+.ferramentas button.on { background: var(--acento); color: #0b1020; }
+.ferramentas .desfazer { flex: 0 0 44px; font-size: 20px; color: var(--txt); }

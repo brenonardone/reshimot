@@ -1,6 +1,7 @@
 import type { Detector } from '../audio/detect';
 import type { DrumHit, GridId, Humanize, RawNote, RenderSettings, ScaleId } from '../midi/types';
 import { novoId } from '../audio/dsp';
+import type { Treino } from '../audio/onsets';
 
 export interface Camada {
   id: string;
@@ -63,6 +64,8 @@ export interface Ajustes {
   avisoFonesVisto: boolean;
   /** Detectar BPM e tom ao cantar sem metrônomo. */
   autoDetectar: boolean;
+  /** Exemplos do beatbox do usuário ("Ensinar meus sons"). */
+  sonsBateria: Treino;
 }
 
 export const GROOVE_PADRAO: Groove = {

@@ -3,12 +3,8 @@
   "tipo": "bateria",
   "hits": [
     {
-      "kind": "kick",
+      "kind": "crash",
       "t": 0.3
-    },
-    {
-      "kind": "hat",
-      "t": 0.6
     },
     {
       "kind": "snare",
@@ -35,12 +31,8 @@
       "t": 2.4
     },
     {
-      "kind": "kick",
+      "kind": "crash",
       "t": 2.7
-    },
-    {
-      "kind": "hat",
-      "t": 3
     },
     {
       "kind": "snare",

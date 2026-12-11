@@ -5,7 +5,7 @@ import { get, set } from '../store/store';
 export function arquivoMidi(): File {
   const p = get().projeto;
   const bytes = midiDoProjeto(p);
-  return new File([bytes as BlobPart], nomeArquivo(p.nome || 'solfejo'), { type: 'audio/midi' });
+  return new File([bytes as BlobPart], nomeArquivo(p.nome || 'reshimot'), { type: 'audio/midi' });
 }
 
 export function baixarArquivo(f: File) {

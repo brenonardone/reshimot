@@ -10,7 +10,7 @@ export interface TrilhaExport {
 const PPQ = 480;
 
 /** Gera um arquivo .mid (formato 1) com uma trilha por camada/instrumento. */
-export function gerarMidi(trilhas: TrilhaExport[], bpm: number, nome = 'Solfejo', compasso = 4): Uint8Array {
+export function gerarMidi(trilhas: TrilhaExport[], bpm: number, nome = 'Reshimot', compasso = 4): Uint8Array {
   const midi = new Midi();
   midi.header.setTempo(bpm);
   midi.header.timeSignatures.push({ ticks: 0, timeSignature: [compasso, 4] });
@@ -47,5 +47,5 @@ export function nomeArquivo(nome: string): string {
     .trim()
     .replace(/\s+/g, '-')
     .toLowerCase();
-  return `${base || 'solfejo'}.mid`;
+  return `${base || 'reshimot'}.mid`;
 }

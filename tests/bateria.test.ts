@@ -57,3 +57,19 @@ describe('render da bateria', () => {
     expect(m.tracks[0].instrument.percussion).toBe(true);
   });
 });
+
+import { classificarComTreino } from '../src/audio/onsets';
+
+describe('Ensinar meus sons', () => {
+  it('usa os exemplos do usuário quando o som dele foge das regras padrão', () => {
+    // este usuário faz a caixa bem aguda e curta (pelas regras viraria chimbal)
+    const treino = {
+      kick: [{ centroide: 150, grave: 0.7, decaimento: 0.15 }],
+      snare: [{ centroide: 5200, grave: 0.02, decaimento: 0.09 }],
+      hat: [{ centroide: 9000, grave: 0.0, decaimento: 0.04 }],
+    };
+    const som = { centroide: 5400, grave: 0.03, decaimento: 0.1 };
+    expect(classificarComTreino(som)).toBe('hat');
+    expect(classificarComTreino(som, treino)).toBe('snare');
+  });
+});

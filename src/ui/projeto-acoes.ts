@@ -87,7 +87,7 @@ export async function compartilhar() {
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [f] })) {
     try {
-      await nav.share({ files: [f], title: get().projeto.nome, text: 'Ideia gravada no Solfejo 🎙️' });
+      await nav.share({ files: [f], title: get().projeto.nome, text: 'Ideia gravada no Reshimot 🎙️' });
     } catch (e) {
       if ((e as Error).name !== 'AbortError') set({ erro: `Não deu para compartilhar: ${String(e)}` });
     }
