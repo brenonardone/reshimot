@@ -8,13 +8,14 @@ import { BotaoGravar } from './BotaoGravar';
 import { ControleBpm } from './Bpm';
 import { PianoRoll } from './PianoRoll';
 import { baixarMidi } from './acoes';
-import { PainelGroove, PainelQuantizacao } from './Groove';
+import { PainelDinamica, PainelGroove, PainelQuantizacao } from './Groove';
 import { useState } from 'preact/hooks';
 
-type Aba = 'groove' | 'grade';
+type Aba = 'groove' | 'grade' | 'dinamica';
 const ABAS: [Aba, string][] = [
   ['groove', 'Groove'],
   ['grade', 'Grade e escala'],
+  ['dinamica', 'Dinâmica'],
 ];
 
 function Paineis() {
@@ -30,6 +31,7 @@ function Paineis() {
       </div>
       {aba === 'groove' && <PainelGroove />}
       {aba === 'grade' && <PainelQuantizacao />}
+      {aba === 'dinamica' && <PainelDinamica />}
     </>
   );
 }

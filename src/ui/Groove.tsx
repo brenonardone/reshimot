@@ -1,7 +1,22 @@
 import { GRADES } from '../midi/theory';
 import { presetAtual, proximoPreset, PRESETS_GROOVE, SWING_MAX, SWING_MIN } from '../midi/groove';
-import { setGroove, useEstado } from '../store/store';
+import { set, setGroove, useEstado } from '../store/store';
 import type { GridId } from '../midi/types';
+
+/** "Surpreenda-me": swing e humanização aleatórios (vale para todas as camadas). */
+export function surpreenda() {
+  const swings = [50, 54, 56, 58, 60, 62, 64, 66, 68];
+  const swing = swings[Math.floor(Math.random() * swings.length)];
+  const swingGrade: 8 | 16 = Math.random() < 0.35 ? 16 : 8;
+  const humanizar = {
+    tempoMs: Math.round(3 + Math.random() * 9),
+    velocity: Math.round(4 + Math.random() * 14),
+    seed: Math.floor(Math.random() * 2 ** 31),
+  };
+  setGroove({ swing, swingGrade, humanizar });
+  const p = presetAtual(swing, swingGrade);
+  set({ aviso: `🎲 ${p ? p.nome : `Swing ${swing}%`} ${swingGrade === 16 ? '(16)' : ''} + humanizar ±${humanizar.tempoMs} ms` });
+}
 
 /** Botão SHUFFLE em destaque + intensidade. Troca na hora, inclusive tocando em loop. */
 export function PainelGroove() {
@@ -25,6 +40,10 @@ export function PainelGroove() {
               <i class={p === preset ? 'on' : ''} />
             ))}
           </span>
+        </button>
+        <button class="surpresa" onClick={surpreenda} aria-label="Surpreenda-me">
+          <span>🎲</span>
+          Surpreenda-me
         </button>
       </div>
       <label class="slider">
@@ -66,6 +85,33 @@ export function PainelQuantizacao() {
       <button class={`toggle ${g.ajustarEscala ? 'on' : ''}`} aria-pressed={g.ajustarEscala} onClick={() => setGroove({ ajustarEscala: !g.ajustarEscala })}>
         🎯 Ajustar à escala
       </button>
+    </section>
+  );
+}
+
+export function PainelDinamica() {
+  const g = useEstado((e) => e.projeto.groove);
+  const h = g.humanizar;
+  return (
+    <section class="painel">
+      <label class="slider">
+        <span>
+          Expressão <b>{g.expressao}%</b> <small>{g.expressao < 30 ? '— mais uniforme' : g.expressao > 70 ? '— mais contraste' : '— como cantado'}</small>
+        </span>
+        <input type="range" min={0} max={100} value={g.expressao} onInput={(e) => setGroove({ expressao: Number((e.target as HTMLInputElement).value) })} />
+      </label>
+      <label class="slider">
+        <span>
+          Humanizar tempo <b>±{h.tempoMs} ms</b>
+        </span>
+        <input type="range" min={0} max={30} value={h.tempoMs} onInput={(e) => setGroove({ humanizar: { ...h, tempoMs: Number((e.target as HTMLInputElement).value) } })} />
+      </label>
+      <label class="slider">
+        <span>
+          Humanizar força <b>±{h.velocity}</b>
+        </span>
+        <input type="range" min={0} max={30} value={h.velocity} onInput={(e) => setGroove({ humanizar: { ...h, velocity: Number((e.target as HTMLInputElement).value) } })} />
+      </label>
     </section>
   );
 }

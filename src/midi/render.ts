@@ -1,3 +1,4 @@
+import { mediana, prng } from '../audio/dsp';
 import { ajustarAEscala, GRADES } from './theory';
 import type { MidiNote, Profile, RawNote, RenderSettings } from './types';
 
@@ -121,6 +122,38 @@ export function swingNotas(notes: MidiNote[], swing: number, swingGrade: 8 | 16)
   });
 }
 
+/**
+ * Expressão 0–100%: 0 = todas as notas com a mesma força, 50 = como cantado,
+ * 100 = diferenças dobradas. O centro é a mediana da camada.
+ */
+export function aplicarExpressao(notes: MidiNote[], expressao: number): MidiNote[] {
+  if (!notes.length || expressao === 50) return notes;
+  const centro = mediana(notes.map((n) => n.velocity));
+  const k = Math.max(0, expressao) / 50;
+  return notes.map((n) => ({ ...n, velocity: clampVel(centro + (n.velocity - centro) * k) }));
+}
+
+function hashId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/**
+ * Humanizar: pequena variação de tempo (±ms) e de velocity. Determinística por
+ * nota + semente, para o loop soar igual a cada volta (e mudar no "surpreenda-me").
+ */
+export function humanizar(notes: MidiNote[], tempoMs: number, velocity: number, seed: number, bpm: number): MidiNote[] {
+  if (tempoMs <= 0 && velocity <= 0) return notes;
+  return notes.map((n) => {
+    const r = prng(hashId(n.id) ^ seed);
+    const dt = msParaBatidas((r() * 2 - 1) * tempoMs, bpm);
+    const dv = (r() * 2 - 1) * velocity;
+    const start = Math.max(0, n.start + dt);
+    return { ...n, start, dur: Math.max(0.02, n.dur - (start - n.start) * 0.5), velocity: clampVel(n.velocity + dv) };
+  });
+}
+
 export interface RenderOpts {
   /** Sem swing e humanização (usado pelo piano roll para editar na grade). */
   semGroove?: boolean;
@@ -135,11 +168,15 @@ export function renderizar(notes: RawNote[], prof: Profile, s: RenderSettings, o
   out = quantizar(out, GRADES[s.grade].batidas, s.forca);
   out = limitarPolifonia(out, prof.polifonia);
   if (prof.legato) out = aplicarLegato(out);
+  out = aplicarExpressao(out, s.expressao);
   out = out.map((n) => ({
     ...n,
     dur: Math.max(0.02, n.dur * prof.gate),
     velocity: clampVel(n.velocity + prof.velocityExtra),
   }));
-  if (!opts.semGroove) out = swingNotas(out, s.swing, s.swingGrade);
+  if (!opts.semGroove) {
+    out = swingNotas(out, s.swing, s.swingGrade);
+    out = humanizar(out, s.humanizar.tempoMs, s.humanizar.velocity, s.humanizar.seed, s.bpm);
+  }
   return out.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
 }
