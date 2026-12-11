@@ -1,30 +1,112 @@
 # Solfejo 🎙️→🎹
 
-PWA mobile-first que transforma voz cantada (solfejo, "la la la", beatbox) em MIDI.
-Tudo roda no aparelho: sem servidor, funciona offline depois da primeira visita.
+PWA mobile-first que transforma voz cantada (solfejo, "la la la") e beatbox em **MIDI**.
+Uso pessoal, para capturar ideias rápido no celular. Tudo roda no aparelho: sem servidor,
+funciona offline depois da primeira visita.
 
-## Rodar
+**Da ideia ao .mid em 3 toques:** ● Gravar → ■ Parar (converte e já toca) → ⬇ Baixar .mid.
+
+## Recursos
+
+- **Gravação** com contagem de 1 compasso, metrônomo (som + vibração no Android) e medidor de volume da voz.
+- **Detecção de notas**: [basic-pitch](https://github.com/spotify/basic-pitch-ts) (IA, roda no navegador) com
+  fallback para YIN monofônico (instantâneo). Escolha em Ajustes.
+- **BPM** 40–240 com +/−, tap tempo; mudar o BPM depois não exige regravar (notas são guardadas em tempos).
+  Cantando **sem metrônomo**, o app detecta **BPM e tom** sozinho (com botões ½×, 2× e desfazer).
+- **Instrumentos** em JSON (`src/profiles/`): Piano, Pad, Baixo, Guitarra, Sopros e Bateria
+  (beatbox → bumbo/caixa/chimbal no canal 10). "Gerar em vários instrumentos" cria trilhas separadas.
+- **Groove**: botão SHUFFLE (Reto 50%, Swing leve 58%, Swing 62%, Shuffle 66%, Groove 16 54%),
+  intensidade 50–75%, "surpreenda-me". Troca ao vivo enquanto o loop toca.
+- **Quantização** 1/4, 1/8, 1/16, tercina com força 0–100%; **ajustar à escala**.
+- **Dinâmica**: velocity pelo volume de cada nota, expressão 0–100%, humanizar tempo/força.
+- **Camadas em loop**: travar loop (1/2/4/8 compassos), gravar por cima com as outras tocando,
+  cadeado por camada, mudo/solo/volume, voz original, regravar/apagar/trocar instrumento,
+  calibração de latência.
+- **Piano roll**: toque na nota apaga, arraste move, borda ajusta duração, desfazer;
+  toque nos números dos compassos para **travar um trecho** e repeti-lo.
+- **Biblioteca** (IndexedDB): nome automático, data, instrumentos, BPM, tom, tags (refrão, riff,
+  verso…), favoritos, áudio original salvo junto; renomear, apagar, regerar como variação.
+- **Compartilhar** o .mid pela Web Share API (WhatsApp, Drive, e-mail…).
+- Atalho do ícone **"Gravar agora"** (toque longo no ícone instalado) abre já gravando.
+
+## Rodar no computador
+
+Requer Node 20+.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (e na rede local com --host)
-npm test           # testes rápidos (inclui as amostras com YIN)
-npm run test:ia    # amostras com basic-pitch (IA) — ~1 min
-npm run build      # gera dist/
+npm run dev        # http://localhost:5173 (e na rede local, ver abaixo)
 ```
 
-O microfone só funciona em **HTTPS** ou `localhost`.
+```bash
+npm test           # testes rápidos (render, groove, dinâmica, perfis, bateria, tom/BPM, banco e amostras com YIN)
+npm run test:ia    # amostras com basic-pitch (IA) no Node — ~1 min
+npm run build      # gera dist/
+npm run amostras   # regenera os áudios de /amostras
+```
+
+Testes no navegador (Chromium com microfone falso tocando um .wav de `/amostras`):
+
+```bash
+npm run build && npx vite preview --port 4173
+node tests/e2e/smoke.cjs 01-escala-do-maior yin   # outro terminal; também: camadas.cjs, biblioteca.cjs, edicao.cjs
+```
+
+## Amostras e testes de precisão
+
+`/amostras` tem 5 áudios de teste (escala, "la la la" repetido, voz grave com saltos, riff com swing
+em Lá menor, beatbox) e um `.json` com as notas esperadas. Os testes comparam notas esperadas ×
+detectadas com tolerância de **±50 cents** e **±80 ms**. Você pode colocar gravações suas na pasta
+com um `.json` no mesmo formato (`tipo: "melodia"` com `notas: [{pitch, inicio, fim}]`, ou
+`tipo: "bateria"` com `hits: [{kind, t}]`) e elas entram nos testes.
+
+## Usar no celular
+
+O microfone **só funciona em HTTPS** (ou `localhost`). Para testar na rede local durante o
+desenvolvimento, publique (abaixo) ou use um túnel HTTPS (ex.: `npx localtunnel --port 5173`).
+
+**Instalar:**
+- **Android (Chrome):** abra o endereço → menu ⋮ → **Instalar app**.
+- **iPhone (Safari):** abra o endereço → Compartilhar → **Adicionar à Tela de Início**.
+
+Dicas: use **fones com fio** para gravar camadas por cima (Bluetooth tem atraso), e rode
+**Calibrar latência** (⏱) uma vez em cada aparelho, sem fones, com volume alto.
+
+## Publicar
+
+### GitHub Pages
+1. Faça push para a branch `main`.
+2. No GitHub: **Settings → Pages → Source: GitHub Actions**.
+3. O workflow `.github/workflows/pages.yml` testa, compila e publica em
+   `https://<usuario>.github.io/<repositorio>/` (o app usa caminhos relativos, funciona em subpasta).
+
+### Netlify
+- Conecte o repositório (o `netlify.toml` já define `npm run build` e a pasta `dist`), ou
+- arraste a pasta `dist/` em app.netlify.com/drop.
 
 ## Estrutura
 
 ```
 src/
-  audio/     gravador (AudioWorklet), YIN, basic-pitch, onsets/bateria, análise de tom/BPM, WAV
-  midi/      tipos, teoria (escalas), render (perfil → escala → quantização → swing → dinâmica), exportação .mid
-  profiles/  perfis de instrumento em JSON
-  engine/    Tone.js: transporte (relógio único), sintetizadores, sessão de gravação
-  store/     estado (Zustand), modelo do projeto, IndexedDB (Dexie)
-  ui/        telas e componentes (Preact)
-amostras/    áudios de teste + notas esperadas (.json)
-tests/       vitest + teste de fumaça no navegador (tests/e2e)
+  audio/     recorder (AudioWorklet + ScriptProcessor de reserva), yin, basicpitch, onsets (bateria),
+             analise (tom/BPM), latencia, wav, dsp
+  midi/      types, theory (escalas), render (perfil → escala → quantização → swing → dinâmica →
+             humanizar), groove (presets), export (.mid), projeto
+  profiles/  piano.json, pad.json, baixo.json, guitarra.json, sopros.json, bateria.json
+  engine/    player (Tone.Transport como relógio único), instruments (sintetizadores), sessao (gravação)
+  store/     store (Zustand), model, db (Dexie/IndexedDB), audios
+  ui/        Estudio, BotaoGravar, Bpm, PianoRoll, Camadas, Loop, Groove, Instrumentos, Biblioteca, Ajustes
+amostras/    áudios de teste + notas esperadas
+tests/       vitest + tests/e2e (Playwright)
 ```
+
+### Adicionar um instrumento
+Crie `src/profiles/<nome>.json` com os campos de `Profile` (`src/midi/types.ts`): `program` GM,
+`oitava`, `faixa`, `polifonia`, `legato`, `notaMinimaMs`, `juntarMs`, `gate`, `velocityExtra`,
+`timbre` (som da prévia), `cor`, `emoji` — e inclua-o em `src/profiles/index.ts`.
+
+## Limitações conhecidas
+
+- A detecção de BPM pode confundir metade/dobro (ex.: 70 × 140) — use ½× / 2×.
+- A prévia usa sintetizadores do Tone.js (offline); o som final depende do seu DAW/sampler.
+- No iOS, vibração não é suportada pelo Safari.
