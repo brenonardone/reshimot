@@ -1,9 +1,9 @@
-# Publica o Solfejo no GitHub Pages a cada push na branch main.
+# Publica o Solfejo no GitHub Pages a cada push (o Pages só aceita a branch padrão do repositório).
 # Ative em: Settings → Pages → Source: "GitHub Actions".
 name: Publicar no GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [main, claude/nice-newton-svhyhv]
   workflow_dispatch:
 permissions:
   contents: read
