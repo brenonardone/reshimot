@@ -1,8 +1,8 @@
 import { ESCALAS, NOMES_NOTAS } from '../midi/theory';
-import { PERFIS } from '../profiles';
-import { previa, parar, tocar } from '../engine/player';
+import { parar, tocar } from '../engine/player';
 import { novoProjeto } from '../store/model';
 import { get, setAjustes, setProjeto, store, useEstado } from '../store/store';
+import { Instrumentos, VariosInstrumentos } from './Instrumentos';
 import type { ScaleId } from '../midi/types';
 import { BotaoGravar } from './BotaoGravar';
 import { ControleBpm } from './Bpm';
@@ -42,29 +42,6 @@ export function novaIdeia() {
   store.setState({ projeto: novoProjeto({ bpm: p.bpm, key: p.key, scale: p.scale, compassos: p.compassos, travarLoop: p.travarLoop }), camadaSel: null, sujo: false });
 }
 
-function Instrumentos() {
-  const atual = useEstado((e) => e.ajustes.instrumento);
-  return (
-    <div class="chips" role="radiogroup" aria-label="Instrumento">
-      {PERFIS.map((p) => (
-        <button
-          key={p.id}
-          role="radio"
-          aria-checked={atual === p.id}
-          class={`chip ${atual === p.id ? 'on' : ''}`}
-          style={{ '--cor': p.cor }}
-          onClick={() => {
-            setAjustes({ instrumento: p.id });
-            previa(p.id);
-          }}
-        >
-          <span>{p.emoji}</span> {p.nome}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function TomEscala() {
   const key = useEstado((e) => e.projeto.key);
   const scale = useEstado((e) => e.projeto.scale);
@@ -102,6 +79,7 @@ function Metronomo() {
 function Resultado() {
   const tocando = useEstado((e) => e.tocando);
   const fase = useEstado((e) => e.fase);
+  const [varios, setVarios] = useState(false);
   return (
     <section class="resultado">
       <PianoRoll />
@@ -113,6 +91,10 @@ function Resultado() {
           ⬇ Baixar .mid
         </button>
       </div>
+      <button class="acao" onClick={() => setVarios(true)}>
+        🎼 Gerar em vários instrumentos
+      </button>
+      {varios && <VariosInstrumentos fechar={() => setVarios(false)} />}
       <Paineis />
     </section>
   );

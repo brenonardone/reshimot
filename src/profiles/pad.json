@@ -1,0 +1,7 @@
+{
+  "id": "pad", "nome": "Pad", "emoji": "🌫️", "cor": "#b48cff",
+  "program": 89, "oitava": 0, "faixa": [36, 96],
+  "polifonia": 8, "legato": true,
+  "notaMinimaMs": 150, "juntarMs": 250, "gate": 1, "velocityExtra": -10,
+  "timbre": "pad"
+}

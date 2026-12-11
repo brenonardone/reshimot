@@ -1,0 +1,91 @@
+import { useState } from 'preact/hooks';
+import { PERFIS, perfil } from '../profiles';
+import { previa } from '../engine/player';
+import { novoId } from '../audio/dsp';
+import { camada, get, set, setAjustes, setCamada, setProjeto, useEstado } from '../store/store';
+
+/** Troca o instrumento da camada selecionada (sem reconverter) e vira o padrão das próximas gravações. */
+export function escolherInstrumento(id: string) {
+  setAjustes({ instrumento: id });
+  const c = camada(get().camadaSel);
+  if (c && !c.travada && c.instrumento !== id) {
+    const nomePadrao = c.nome.startsWith(perfil(c.instrumento).nome);
+    setCamada(c.id, { instrumento: id, nome: nomePadrao ? c.nome.replace(perfil(c.instrumento).nome, perfil(id).nome) : c.nome });
+  } else if (c?.travada) set({ aviso: '🔒 Camada travada: destrave para trocar o instrumento.' });
+  previa(id);
+}
+
+/** Cria camadas extras com as mesmas notas em outros instrumentos (trilhas separadas no .mid). */
+export function gerarEmVarios(camadaId: string, instrumentos: string[]) {
+  const p = get().projeto;
+  const base = p.camadas.find((c) => c.id === camadaId);
+  if (!base) return;
+  const novas = instrumentos
+    .filter((i) => i !== base.instrumento)
+    .map((i) => ({ ...base, id: novoId('c'), instrumento: i, nome: `${perfil(i).nome} ${p.camadas.length + 1}`, travada: false, solo: false }));
+  novas.forEach((n, k) => (n.nome = `${perfil(n.instrumento).nome} ${p.camadas.length + 1 + k}`));
+  setProjeto({ camadas: [...p.camadas, ...novas] });
+  set({ aviso: `${novas.length} trilha(s) criada(s): ${novas.map((n) => perfil(n.instrumento).nome).join(', ')}` });
+}
+
+export function Instrumentos() {
+  const padrao = useEstado((e) => e.ajustes.instrumento);
+  const sel = useEstado((e) => e.projeto.camadas.find((c) => c.id === e.camadaSel));
+  const atual = sel?.instrumento ?? padrao;
+  return (
+    <div class="chips" role="radiogroup" aria-label="Instrumento">
+      {PERFIS.map((p) => (
+        <button
+          key={p.id}
+          role="radio"
+          aria-checked={atual === p.id}
+          class={`chip ${atual === p.id ? 'on' : ''}`}
+          style={{ '--cor': p.cor }}
+          onClick={() => escolherInstrumento(p.id)}
+        >
+          <span>{p.emoji}</span> {p.nome}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Folha "Gerar em vários instrumentos". */
+export function VariosInstrumentos({ fechar }: { fechar: () => void }) {
+  const sel = useEstado((e) => e.projeto.camadas.find((c) => c.id === e.camadaSel) ?? e.projeto.camadas[0]);
+  const [marcados, setMarcados] = useState<string[]>([]);
+  if (!sel) return null;
+  const alternar = (id: string) => setMarcados((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  return (
+    <div class="modal-fundo" onClick={fechar}>
+      <div class="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <h2>Gerar em vários instrumentos</h2>
+        <p>
+          As notas de <b>{sel.nome}</b> viram trilhas separadas no mesmo .mid, cada uma com o perfil do instrumento.
+        </p>
+        <div class="chips wrap">
+          {PERFIS.filter((p) => p.id !== sel.instrumento).map((p) => (
+            <button class={`chip ${marcados.includes(p.id) ? 'on' : ''}`} style={{ '--cor': p.cor }} aria-pressed={marcados.includes(p.id)} onClick={() => alternar(p.id)}>
+              {p.emoji} {p.nome}
+            </button>
+          ))}
+        </div>
+        <div class="acoes" style={{ marginTop: '14px' }}>
+          <button class="acao" onClick={fechar}>
+            Cancelar
+          </button>
+          <button
+            class="acao destaque"
+            disabled={!marcados.length}
+            onClick={() => {
+              gerarEmVarios(sel.id, marcados);
+              fechar();
+            }}
+          >
+            Gerar {marcados.length || ''}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,7 @@
+{
+  "id": "sopros", "nome": "Sopros", "emoji": "🎷", "cor": "#4fd1a5",
+  "program": 65, "oitava": 0, "faixa": [49, 81],
+  "polifonia": 1, "legato": true,
+  "notaMinimaMs": 90, "juntarMs": 120, "gate": 1, "velocityExtra": 0,
+  "timbre": "sopros"
+}
