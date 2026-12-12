@@ -296,3 +296,6 @@ body.travar-rolagem { overflow: hidden; }
 .tomadas-grade .cel.on { background: var(--cor, var(--acento)); border-color: var(--acento); box-shadow: var(--brilho); }
 .tomadas-grade .cel.vazio.on { background: var(--bg3); border-color: var(--txt2); box-shadow: none; }
 .tomadas-limpar { display: flex; flex-wrap: wrap; gap: 8px; }
+.recorte { display: flex; flex-direction: column; gap: 8px; }
+.recorte-compassos { display: flex; flex-wrap: wrap; gap: 8px; }
+.recorte-compassos .chip { min-width: 48px; min-height: 48px; font-size: 18px; font-weight: 700; }

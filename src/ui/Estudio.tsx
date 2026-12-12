@@ -18,6 +18,7 @@ import { GuiaTecnicas } from './Tecnicas';
 import { perfil } from '../profiles';
 import { useState } from 'preact/hooks';
 import { ConviteTeste } from './Precisao';
+import { Recorte } from './Recorte';
 
 type Aba = 'groove' | 'grade' | 'dinamica';
 const ABAS: [Aba, string][] = [
@@ -205,6 +206,7 @@ export function Estudio() {
         <>
           <PianoRoll />
           <Acoes />
+          <Recorte />
           <BotaoShuffle />
         </>
       )}

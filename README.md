@@ -87,7 +87,7 @@ Testes no navegador (Chromium com microfone falso tocando um .wav de `/amostras`
 
 ```bash
 npm run build && npx vite preview --port 4173
-node tests/e2e/smoke.cjs 01-escala-do-maior yin   # outro terminal; também: camadas.cjs, biblioteca.cjs, edicao.cjs, tomadas.cjs
+node tests/e2e/smoke.cjs 01-escala-do-maior yin   # outro terminal; também: camadas.cjs, biblioteca.cjs, edicao.cjs, tomadas.cjs, recorte.cjs
 ```
 
 ## Amostras e testes de precisão
@@ -123,6 +123,9 @@ O que o app faz para acertar mais, sem você precisar ajustar:
 
 **Metrônomo fora da gravação:** o clique é um tom agudo fixo; o app sabe quando cada um tocou e
 filtra essas frequências só naquele instante — dá para gravar com o metrônomo no alto-falante.
+
+**Ficar só com os compassos bons:** "✂" abaixo do piano roll; marque, por exemplo, os compassos 2 e 5 e
+eles viram 1 e 2 em todas as camadas (com "Desfazer recorte").
 
 **Tomadas:** "⟲ Gravar outra tomada" guarda a anterior (até 5). Na camada, a grade *tomada × compasso*
 deixa escolher o compasso que ficou bom de cada tomada (ou "—" para esvaziar), com o loop tocando.

@@ -1,0 +1,40 @@
+// "Ficar só com os compassos bons": marca 2 compassos, o projeto fica com 2; desfazer volta.
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+const { Midi } = require('@tonejs/midi');
+(async () => {
+  const wav = path.resolve(__dirname, '../../amostras/01-escala-do-maior.wav');
+  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav] });
+  const c = await b.newContext({ permissions: ['microphone'], viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const p = await c.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  await p.addInitScript(() => localStorage.setItem('solfejo:ajustes', JSON.stringify({ detector: 'yin', avisoFonesVisto: true, testeDispensado: true })));
+  await p.goto(process.env.URL_APP || 'http://localhost:4173/');
+  await p.getByRole('button', { name: 'Gravar', exact: true }).click();
+  await p.waitForTimeout(9000);
+  await p.getByRole('button', { name: 'Parar gravação' }).click();
+  await p.getByRole('button', { name: /Baixar \.mid/ }).waitFor({ timeout: 60000 });
+  const midi = async () => {
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Baixar \.mid/ }).click()]);
+    const f = path.resolve('/tmp', 'rc-' + Date.now() + '.mid');
+    await dl.saveAs(f);
+    return new Midi(fs.readFileSync(f)).tracks[0].notes.map((n) => [n.midi, +(n.ticks / 480).toFixed(2)]);
+  };
+  const antes = await midi();
+  await p.getByRole('button', { name: /Ficar só com os compassos bons/ }).click();
+  const total = await p.locator('.recorte-compassos .chip').count();
+  await p.locator('.recorte-compassos .chip').nth(1).click();
+  await p.locator('.recorte-compassos .chip').nth(total - 1).click();
+  await p.screenshot({ path: process.env.SHOT || '/tmp/recorte.png' });
+  await p.getByRole('button', { name: 'Ficar com 2' }).click();
+  const depois = await midi();
+  const loop = await p.locator('.loop .segmentado button.on').innerText();
+  await p.getByRole('button', { name: /Desfazer recorte/ }).click();
+  const desfeito = await midi();
+  console.log(JSON.stringify({ total, antes, depois, loop, desfeito: desfeito.length, errs }));
+  const ok = loop === '2' && depois.length > 0 && depois.length < antes.length && depois.every(([, t]) => t < 8) && desfeito.length === antes.length && !errs.length;
+  await b.close();
+  process.exit(ok ? 0 : 1);
+})();
