@@ -12,11 +12,19 @@ const PPQ = 480;
 export const FAIXA_BEND = 12;
 
 /** Gera um arquivo .mid (formato 1) com uma trilha por camada/instrumento. */
-export function gerarMidi(trilhas: TrilhaExport[], bpm: number, nome = 'Reshimot', compasso = 4): Uint8Array {
+export function gerarMidi(
+  trilhas: TrilhaExport[],
+  bpm: number,
+  nome = 'Reshimot',
+  compasso = 4,
+  /** Cifras (aparecem como marcadores na DAW). */
+  marcadores: { batida: number; texto: string }[] = [],
+): Uint8Array {
   const midi = new Midi();
   midi.header.setTempo(bpm);
   midi.header.timeSignatures.push({ ticks: 0, timeSignature: [compasso, 4] });
   midi.header.name = nome;
+  for (const m of marcadores) midi.header.meta.push({ type: 'marker', text: m.texto, ticks: Math.round(m.batida * PPQ) });
   // @tonejs/midi usa ppq 480 por padrão; os ticks abaixo assumem isso.
   let canal = 0;
   for (const t of trilhas) {

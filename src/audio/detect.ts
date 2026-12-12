@@ -13,6 +13,27 @@ export interface ResultadoDeteccao {
 }
 
 /** Detecta a melodia: basic-pitch (IA) com fallback automático para YIN. */
+/** Intervalos da série harmônica (oitava, 12ª, 2 oitavas, 17ª, 19ª, 7ª harmônica, 3 oitavas). */
+const HARMONICOS = [12, 19, 24, 28, 31, 34, 36];
+
+/**
+ * A IA às vezes devolve os harmônicos de uma corda como notas (curtas, no ataque) e,
+ * raramente, uma oitava abaixo. Sai a nota curta que está num intervalo de harmônico
+ * de outra nota bem mais longa soando no mesmo momento.
+ */
+export function limparHarmonicos(notas: NotaSeg[]): NotaSeg[] {
+  return notas.filter((n) => {
+    const dur = n.fim - n.inicio;
+    if (dur > 0.6) return true; // harmônico falso é curto (só no ataque)
+    return !notas.some((o) => {
+      if (o === n || o.fim - o.inicio < dur * 2) return false;
+      if (o.inicio > n.inicio + 0.05 || o.fim < n.inicio + 0.05) return false; // precisa estar soando no ataque
+      const d = Math.round(n.pitch - o.pitch);
+      return HARMONICOS.includes(d) || (d === -12 && dur < 0.35);
+    });
+  });
+}
+
 /**
  * Acorde batido (rasgueado): as cordas soam com alguns ms de diferença. Notas que começam
  * dentro da janela viram um bloco só, alinhado à primeira; a mesma nota repetida no bloco some.
@@ -61,7 +82,7 @@ export async function detectarMelodia(
   if (op.instrumento) {
     try {
       const { detectarNotasBasicPitch } = await import('./basicpitch');
-      return { notas: agruparAcordes(await detectarNotasBasicPitch(audio, sampleRate, progresso)), usado: 'ia' };
+      return { notas: agruparAcordes(limparHarmonicos(await detectarNotasBasicPitch(audio, sampleRate, progresso))), usado: 'ia' };
     } catch (e) {
       console.warn('basic-pitch falhou, usando YIN', e);
       return {

@@ -1,6 +1,7 @@
 import { perfil } from '../profiles';
 import { batidasLoop, settingsDe, type Camada, type Projeto } from '../store/model';
 import { gerarMidi, type TrilhaExport } from './export';
+import { detectarAcordes, grafia, temAcordes, type TrechoAcorde } from './acordes';
 import { renderizar, renderizarBateria, type RenderOpts } from './render';
 import type { MidiNote, Profile } from './types';
 
@@ -31,6 +32,23 @@ export function trilhasDoProjeto(p: Projeto): TrilhaExport[] {
   }));
 }
 
+/**
+ * Acordes do projeto: das camadas que têm acordes (violão, piano…), mais os graves para
+ * achar inversões (C/E). Melodia cantada e bateria ficam de fora.
+ */
+export function acordesDoProjeto(p: Projeto, opts: RenderOpts = {}): TrechoAcorde[] {
+  const ativas = p.camadas.filter((c) => !c.mudo && !perfil(c.instrumento).bateria).map((c) => ({ c, notas: notasDaCamada(c, p, opts) }));
+  const harmonicas = ativas.filter((x) => {
+    const prof = perfil(x.c.instrumento);
+    // violão/teclado tocado: dedilhado conta mesmo sem notas encavaladas
+    return temAcordes(x.notas) || (x.c.fonte === 'instrumento' && prof.polifonia > 1 && prof.categoria !== 'Graves');
+  });
+  if (!harmonicas.length) return [];
+  const graves = ativas.filter((x) => !harmonicas.includes(x) && perfil(x.c.instrumento).categoria === 'Graves');
+  return detectarAcordes([...harmonicas, ...graves].flatMap((x) => x.notas), batidasLoop(p), grafia(p.key, p.scale));
+}
+
 export function midiDoProjeto(p: Projeto): Uint8Array {
-  return gerarMidi(trilhasDoProjeto(p), p.bpm, p.nome || 'Reshimot', p.compasso);
+  const marcadores = acordesDoProjeto(p).map((a) => ({ batida: a.inicio, texto: a.nome }));
+  return gerarMidi(trilhasDoProjeto(p), p.bpm, p.nome || 'Reshimot', p.compasso, marcadores);
 }

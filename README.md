@@ -33,6 +33,11 @@ funciona offline depois da primeira visita.
   (pega acordes), acorde batido vira um bloco só, a altura fica como tocada (sem a transposição de
   oitava pensada para a voz) e as técnicas automáticas da voz ficam desligadas. Com Bateria, vale
   para batidas em qualquer superfície. A fonte fica guardada em cada camada.
+- **Acordes (cifra)**: as camadas com acordes (violão, piano…) são analisadas e o nome aparece numa
+  faixa no topo do piano roll e numa linha por compasso (“1 C · 2 Am F …”). Reconhece maior, menor, 7,
+  7M, m7, m7(♭5), °, °7, +, sus2, sus4, 7sus4, 6, m6, add9, 9, 7M(9), m9 e power chord (5), com baixo
+  invertido (C/E) quando há uma camada de grave. A grafia segue o tom (Bb em Fá maior, G# em Mi maior).
+  No .mid, as cifras saem como marcadores, visíveis na DAW.
 - **Metrônomo silencioso** ("💡 Só luz"): a tela pisca no tempo, para gravar sem fone.
   "Gerar em vários instrumentos" cria trilhas separadas.
 - **Bateria por beatbox** (canal 10), classificada pelo timbre de cada ataque:
