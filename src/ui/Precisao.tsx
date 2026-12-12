@@ -2,6 +2,22 @@ import { useState } from 'preact/hooks';
 import { testePrecisao, type FaseTeste, type ResultadoTeste } from '../engine/sessao';
 import { NOMES_NOTAS } from '../midi/theory';
 
+/** Acertos se a nota for puxada para a escala maior da frase (o que 'Ajustar à escala' faz). */
+function acertosNaEscala(notas: { esperada: number; cents?: number }[], base: number) {
+  const graus = [0, 2, 4, 5, 7, 9, 11];
+  return notas.filter((n) => {
+    if (n.cents === undefined) return false;
+    const alt = n.esperada + n.cents / 100;
+    let melhor = 0, dist = Infinity;
+    for (let o = -2; o <= 2; o++)
+      for (const g of graus) {
+        const c = base + 12 * o + g;
+        if (Math.abs(alt - c) < dist) [melhor, dist] = [c, Math.abs(alt - c)];
+      }
+    return melhor === n.esperada;
+  }).length;
+}
+
 const nome = (m: number) => NOMES_NOTAS[((Math.round(m) % 12) + 12) % 12];
 import { set, setAjustes, useEstado } from '../store/store';
 import { arquivoWav, enviarArquivo } from './acoes';
@@ -101,6 +117,14 @@ export function ModalPrecisao() {
                 {a.acertos}/{a.total}
               </b>{' '}
               notas certas
+              {acertosNaEscala(a.notas, voz) > a.acertos && (
+                <>
+                  <br />
+                  <small>
+                    com “Ajustar à escala”: <b>{acertosNaEscala(a.notas, voz)}/{a.total}</b> (o app liga sozinho quando reconhece o tom)
+                  </small>
+                </>
+              )}
             </p>
             <ul class="teste-notas">
               {a.notas.map((n) => (
