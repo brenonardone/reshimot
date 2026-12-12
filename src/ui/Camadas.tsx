@@ -4,6 +4,82 @@ import { get, set, setCamada, setProjeto, useEstado } from '../store/store';
 import type { Camada } from '../store/model';
 import { pedirGravar } from './BotaoGravar';
 import { arquivoWav, enviarArquivo } from './acoes';
+import { apagarTomada, escolherCompasso, tomadaDoCompasso, tomadasDe } from '../midi/tomadas';
+
+/** Grade tomada × compasso: toque no compasso que ficou bom. */
+function Tomadas({ c }: { c: Camada }) {
+  const compassos = useEstado((e) => e.projeto.compassos);
+  const bpc = useEstado((e) => e.projeto.compasso);
+  const tomadas = tomadasDe(c);
+  const ks = Array.from({ length: compassos }, (_, k) => k);
+  const escolher = (k: number, id: string | null) => {
+    if (c.travada) return set({ aviso: '🔒 Camada travada.' });
+    setCamada(c.id, escolherCompasso(c, k, id, bpc));
+  };
+  const todos = (id: string | null) => {
+    if (c.travada) return set({ aviso: '🔒 Camada travada.' });
+    let atual = c;
+    for (const k of ks) atual = { ...atual, ...escolherCompasso(atual, k, id, bpc) };
+    setCamada(c.id, { notas: atual.notas, hits: atual.hits, escolha: atual.escolha, tomadas: atual.tomadas });
+  };
+  const conta = (t: { notas: unknown[]; hits: unknown[] }) => (perfil(c.instrumento).bateria ? t.hits.length : t.notas.length);
+  const temNoCompasso = (t: (typeof tomadas)[number], k: number) => {
+    const em = (s: number) => Math.floor(s / bpc + 1e-6) === k;
+    return perfil(c.instrumento).bateria ? t.hits.some((h) => em(h.start)) : t.notas.some((n) => em(n.start));
+  };
+  return (
+    <div class="tomadas">
+      <div class="tomadas-titulo">
+        <b>Compassos que ficaram bons</b>
+        <small>{tomadas.length > 1 ? 'Toque no compasso de cada tomada que quer usar.' : 'Toque em “—” para esvaziar um compasso. Regrave para ter outra tomada.'}</small>
+      </div>
+      <div class="tomadas-grade" style={{ '--n': compassos }}>
+        <span />
+        {ks.map((k) => (
+          <span class="cab">{k + 1}</span>
+        ))}
+        {[...tomadas].reverse().map((t, i) => (
+          <>
+            <button class="rot" title="Usar esta tomada em todos os compassos" onClick={() => todos(t.id)}>
+              {i === 0 ? 'Última' : `Tom. ${tomadas.length - i}`}
+              <small>{conta(t)}</small>
+            </button>
+            {ks.map((k) => {
+              const on = tomadaDoCompasso(c, k) === t.id;
+              return (
+                <button
+                  class={`cel ${on ? 'on' : ''} ${temNoCompasso(t, k) ? 'cheia' : ''}`}
+                  aria-pressed={on}
+                  aria-label={`Compasso ${k + 1} da tomada ${tomadas.length - i}`}
+                  onClick={() => escolher(k, t.id)}
+                />
+              );
+            })}
+          </>
+        ))}
+        <button class="rot" title="Esvaziar todos" onClick={() => todos(null)}>
+          —
+        </button>
+        {ks.map((k) => {
+          const on = tomadaDoCompasso(c, k) === null;
+          return <button class={`cel vazio ${on ? 'on' : ''}`} aria-pressed={on} aria-label={`Compasso ${k + 1} vazio`} onClick={() => escolher(k, null)} />;
+        })}
+      </div>
+      {tomadas.length > 1 && (
+        <div class="tomadas-limpar">
+          {tomadas.map((t, i) => {
+            const r = apagarTomada(c, t.id, compassos);
+            return r ? (
+              <button class="link" onClick={() => setCamada(c.id, r)}>
+                ✕ apagar tomada {i + 1} (não usada)
+              </button>
+            ) : null;
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function apagarCamada(c: Camada) {
   if (c.travada) return set({ aviso: '🔒 Camada travada.' });
@@ -54,9 +130,10 @@ function Linha({ c, sel }: { c: Camada; sel: boolean }) {
               🎤 {c.voz ? 'Voz ligada' : 'Ouvir voz'}
             </button>
             <button class="acao" disabled={c.travada || fase !== 'pronto'} onClick={() => pedirGravar(c.id)}>
-              ⟲ Regravar
+              ⟲ Gravar outra tomada
             </button>
           </div>
+          <Tomadas c={c} />
           <div class="acoes">
             <button
               class="acao"

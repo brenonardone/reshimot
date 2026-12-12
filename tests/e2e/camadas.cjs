@@ -26,7 +26,7 @@ const path = require('path');
   const dur = (Date.now() - t0) / 1000;
   await p.locator('.camada-nome').first().click();
   await p.getByRole('button', { name: 'Travar camada' }).first().click();
-  const regravarDesab = await p.getByRole('button', { name: /Regravar/ }).isDisabled();
+  const regravarDesab = await p.getByRole('button', { name: /Gravar outra tomada/ }).isDisabled();
   await p.screenshot({ path: process.env.SHOT || '/tmp/camadas.png', fullPage: true });
   const nomes = await p.locator('.camada-nome .txt').allInnerTexts();
   console.log(JSON.stringify({ compassos, nomes, duracaoSegundaCamada: dur.toFixed(1), regravarDesabilitadoComTrava: regravarDesab, errs }));

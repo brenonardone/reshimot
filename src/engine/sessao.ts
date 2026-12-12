@@ -10,6 +10,7 @@ import type { Camada } from '../store/model';
 import { perfil } from '../profiles';
 import { cliquesEntre, iniciarAudio, iniciarTransporteEm, parar, pararTransporte, piscarTela, tocar, tocarClique } from './player';
 import { removerCliques } from '../audio/dsp';
+import { juntarTomada } from '../midi/tomadas';
 import { criarInstrumento } from './instruments';
 import { avaliar, FRASE, type Avaliacao } from '../audio/precisao';
 import { medirLatencia, type ResultadoLatencia } from '../audio/latencia';
@@ -180,6 +181,7 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
   }
   const audioId = novoId('a');
   guardarAudio(audioId, audio, sr);
+  const tom_ = juntarTomada(antiga, { id: novoId('t'), notas, hits, audioId, quando: Date.now() });
   const camada: Camada = {
     id: antiga?.id ?? novoId('c'),
     nome: antiga?.nome ?? `${perfil(instrumento).nome} ${p.camadas.length + 1}`,
@@ -194,6 +196,8 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
     bpmGravacao: bpm,
     voz: false,
     ...(tocado ? { fonte: 'instrumento' as const } : {}),
+    tomadas: tom_.tomadas,
+    escolha: tom_.escolha,
   };
   const camadas = antiga ? p.camadas.map((c) => (c.id === antiga.id ? camada : c)) : [...p.camadas, camada];
   let compassos = p.compassos;

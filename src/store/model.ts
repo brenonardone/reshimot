@@ -34,6 +34,18 @@ export interface Camada {
   voz: boolean;
   /** O que foi gravado: voz cantada (padrão) ou um instrumento tocado. */
   fonte?: Fonte;
+  /** Gravações desta camada (a última é a mais nova). */
+  tomadas?: Tomada[];
+  /** Por compasso: id da tomada usada (null = vazio; ausente = a última). */
+  escolha?: (string | null)[];
+}
+
+export interface Tomada {
+  id: string;
+  notas: RawNote[];
+  hits: DrumHit[];
+  audioId?: string;
+  quando: number;
 }
 
 export type Fonte = 'voz' | 'instrumento';

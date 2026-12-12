@@ -59,6 +59,7 @@ export function piscarTela(forte: boolean) {
 }
 
 const cliques: number[] = [];
+let ultimoClique = -Infinity;
 /** Cliques que saíram pelo alto-falante entre a e b (tempo do AudioContext). */
 export function cliquesEntre(a: number, b: number): number[] {
   return cliques.filter((t) => t >= a && t <= b);
@@ -66,6 +67,9 @@ export function cliquesEntre(a: number, b: number): number[] {
 
 /** Toca um clique de metrônomo no tempo absoluto `t` (forte = tempo 1). */
 export function tocarClique(t: number, forte: boolean, vibrar = get().ajustes.vibrar) {
+  // dois cliques no mesmo instante (contagem + loop já tocando): toca só um
+  if (t <= ultimoClique + 0.02) return;
+  ultimoClique = t;
   if (!get().ajustes.silencioso) {
     somClique().triggerAttackRelease(forte ? FREQ_CLIQUE.forte : FREQ_CLIQUE.fraco, 0.03, t, forte ? 1 : 0.6);
     cliques.push(t);
