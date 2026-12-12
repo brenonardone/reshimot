@@ -44,7 +44,7 @@ export function ModalLatencia() {
     try {
       const r = await calibrarLatencia();
       if (!r) return setEstado('erro');
-      setAjustes({ latenciaMs: r.ms });
+      setAjustes({ latenciaMs: r.ms, latenciaCalibrada: true });
       setEstado('ok');
     } catch (e) {
       set({ erro: e instanceof Error ? e.message : String(e) });
@@ -65,7 +65,7 @@ export function ModalLatencia() {
           <span>
             Compensação <b>{lat} ms</b> (ajuste fino)
           </span>
-          <input type="range" min={0} max={400} step={1} value={lat} onInput={(e) => setAjustes({ latenciaMs: Number((e.target as HTMLInputElement).value) })} />
+          <input type="range" min={0} max={400} step={1} value={lat} onInput={(e) => setAjustes({ latenciaMs: Number((e.target as HTMLInputElement).value), latenciaCalibrada: true })} />
         </label>
         <div class="acoes" style={{ marginTop: '10px' }}>
           <button class="acao" onClick={fechar}>

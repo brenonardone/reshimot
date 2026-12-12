@@ -57,3 +57,43 @@ export function ajustarAEscala(pitch: number, key: number, scale: ScaleId): numb
   }
   return melhor;
 }
+
+/**
+ * Afinação de quem canta: quanto as notas estão, em média, acima/abaixo da grade de semitons
+ * (−0,5 a +0,5). Média circular (uma nota a 60,9 e outra a 61,1 estão ambas "quase certas"),
+ * ponderada. Mudar de nota (um semitom inteiro) não altera o resultado.
+ * `coerencia` (0–1): quanto as notas concordam; desvios espalhados não são corrigidos.
+ */
+export function desvioAfinacao(notas: { pitch: number; dur: number; peso?: number }[]): { desvio: number; coerencia: number } {
+  let x = 0, y = 0, W = 0;
+  for (const n of notas) {
+    const a = 2 * Math.PI * n.pitch;
+    const w = Math.max(0.05, n.dur) * (n.peso ?? 1);
+    x += w * Math.cos(a);
+    y += w * Math.sin(a);
+    W += w;
+  }
+  if (W <= 0 || Math.hypot(x, y) < 1e-9) return { desvio: 0, coerencia: 0 };
+  return { desvio: Math.atan2(y, x) / (2 * Math.PI), coerencia: Math.hypot(x, y) / W };
+}
+
+/**
+ * Corrige a afinação nota a nota olhando as vizinhas (até 6 de cada lado, as mais próximas
+ * pesando mais): acompanha a voz que vai "subindo" ou "descendo" aos poucos na frase.
+ * Só corrige quando há ≥ 3 notas e elas concordam no desvio.
+ */
+export function corrigirAfinacao<T extends { pitch: number; dur: number; start: number }>(notas: T[], vizinhas = 6): number[] {
+  const ord = notas.map((n, i) => ({ n, i })).sort((a, b) => a.n.start - b.n.start);
+  const out = notas.map((n) => n.pitch);
+  if (notas.length < 3) return out;
+  ord.forEach(({ n, i }, k) => {
+    const viz = ord
+      .slice(Math.max(0, k - vizinhas), k + vizinhas + 1)
+      .map((o, j) => ({ pitch: o.n.pitch, dur: o.n.dur, peso: 1 - Math.abs(Math.max(0, k - vizinhas) + j - k) / (vizinhas + 1) }));
+    const { desvio, coerencia } = desvioAfinacao(viz);
+    // coerência 0,5 → não corrige; 0,9+ → corrige tudo
+    const f = Math.max(0, Math.min(1, (coerencia - 0.5) / 0.4));
+    out[i] = n.pitch - desvio * f;
+  });
+  return out;
+}

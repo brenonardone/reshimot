@@ -1,0 +1,157 @@
+import { useState } from 'preact/hooks';
+import { testePrecisao, type FaseTeste, type ResultadoTeste } from '../engine/sessao';
+import { NOMES_NOTAS } from '../midi/theory';
+
+const nome = (m: number) => NOMES_NOTAS[((Math.round(m) % 12) + 12) % 12];
+import { set, setAjustes, useEstado } from '../store/store';
+import { arquivoWav, enviarArquivo } from './acoes';
+
+const TEXTO: Record<FaseTeste, string> = {
+  contagem: 'Prepare-se…',
+  ouvir: '👂 Ouça a frase',
+  prepare: 'Agora você! Em…',
+  cantar: '🎤 Cante a mesma frase (“lá lá lá…”)',
+  analisando: 'Analisando…',
+};
+
+/** Card no estúdio enquanto o teste não foi feito. */
+export function ConviteTeste() {
+  const feito = useEstado((e) => !!e.ajustes.ultimoTeste || !!e.ajustes.testeDispensado);
+  if (feito) return null;
+  return (
+    <section class="painel convite-teste">
+      <b>🎯 Ajuste o app ao seu celular e à sua voz (25 s)</b>
+      <p class="dica">O app toca uma frase curta e você repete. Ele mede o atraso do aparelho e a sua afinação, e se ajusta sozinho.</p>
+      <div class="acoes">
+        <button class="acao" onClick={() => setAjustes({ testeDispensado: true })}>
+          Agora não
+        </button>
+        <button class="acao destaque" onClick={() => set({ modal: { tipo: 'precisao' } })}>
+          Fazer o teste
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function ModalPrecisao() {
+  const ultimo = useEstado((e) => e.ajustes.ultimoTeste);
+  const [voz, setVoz] = useState<48 | 60>(60);
+  const [fase, setFase] = useState<{ f: FaseTeste; n?: number } | null>(null);
+  const [res, setRes] = useState<ResultadoTeste | null>(null);
+  const rodando = !!fase && !res;
+  const fechar = () => !rodando && set({ modal: null });
+
+  const comecar = async () => {
+    setRes(null);
+    setFase({ f: 'contagem', n: 4 });
+    try {
+      const r = await testePrecisao(voz, (f, n) => setFase({ f, n }));
+      setRes(r);
+      const a = r.melhor === 'ia' && r.ia ? r.ia : r.rapido;
+      // aplica na hora: atraso medido e o detector que acertou mais
+      if (a.acertos >= 4) {
+        setAjustes({
+          latenciaMs: Math.max(0, Math.min(400, a.atrasoMs)),
+          latenciaCalibrada: true,
+          detector: r.melhor,
+          ultimoTeste: { acertos: a.acertos, total: a.total, atrasoMs: a.atrasoMs, afinacaoCents: a.afinacaoCents, detector: r.melhor, quando: Date.now() },
+        });
+      }
+    } catch (e) {
+      set({ erro: e instanceof Error ? e.message : String(e) });
+      setFase(null);
+    }
+  };
+
+  const a = res ? (res.melhor === 'ia' && res.ia ? res.ia : res.rapido) : null;
+  return (
+    <div class="modal-fundo" onClick={fechar}>
+      <div class="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <h2>🎯 Teste de precisão</h2>
+        {!fase && (
+          <>
+            <p>
+              O app toca <b>8 notas</b> (Dó Ré Mi Fá Sol Fá Mi Ré). Depois de uma contagem, <b>repita igual</b>, uma nota por luz piscando,
+              com “lá”. Fique num lugar silencioso; com ou sem fones.
+            </p>
+            <div class="segmentado" role="radiogroup" aria-label="Sua voz">
+              <button role="radio" aria-checked={voz === 48} class={voz === 48 ? 'on' : ''} onClick={() => setVoz(48)}>
+                Voz grave
+              </button>
+              <button role="radio" aria-checked={voz === 60} class={voz === 60 ? 'on' : ''} onClick={() => setVoz(60)}>
+                Voz aguda
+              </button>
+            </div>
+            {ultimo && (
+              <p class="dica">
+                Último teste: {ultimo.acertos}/{ultimo.total} notas, atraso {ultimo.atrasoMs} ms.
+              </p>
+            )}
+          </>
+        )}
+        {rodando && (
+          <div class="teste-fase" aria-live="polite">
+            <span>{TEXTO[fase!.f]}</span>
+            {fase!.n !== undefined && fase!.f !== 'analisando' && <b>{fase!.n}</b>}
+          </div>
+        )}
+        {res && a && (
+          <div class="teste-resultado">
+            <p class="placar">
+              <b>
+                {a.acertos}/{a.total}
+              </b>{' '}
+              notas certas
+            </p>
+            <ul class="teste-notas">
+              {a.notas.map((n) => (
+                <li class={n.ok ? 'ok' : 'erro'}>
+                  {nome(n.esperada)}
+                  <small>{n.ok ? '✓' : n.entendida !== undefined ? `→ ${nome(n.entendida)}` : 'não ouvi'}</small>
+                </li>
+              ))}
+            </ul>
+            <p class="dica">
+              ⏱ Atraso do aparelho: <b>{a.atrasoMs} ms</b>
+              {a.acertos >= 4 ? ' — já aplicado às próximas gravações.' : '.'}
+              <br />
+              🎵 Sua afinação: <b>{a.afinacaoCents > 0 ? '+' : ''}{a.afinacaoCents} cents</b>
+              {Math.abs(a.afinacaoCents) >= 20 ? ' — o app desconta isso sozinho.' : ' — ótima.'}
+              <br />
+              🧠 Detector que acertou mais: <b>{res.melhor === 'ia' ? 'IA' : 'rápido'}</b>
+              {res.ia && ` (IA ${res.ia.acertos}/8, rápido ${res.rapido.acertos}/8)`}
+              {a.extras > 0 && (
+                <>
+                  <br />
+                  ➕ {a.extras} nota(s) a mais (ruído ou nota “quebrada”).
+                </>
+              )}
+            </p>
+            {a.acertos < 4 && (
+              <p class="dica erro-txt">
+                Poucas notas reconhecidas. Tente mais perto do microfone, num lugar silencioso, com “lá” bem claro em cada luz. Se repetir, mande a
+                gravação abaixo para analisarmos.
+              </p>
+            )}
+          </div>
+        )}
+        <div class="acoes" style={{ marginTop: '12px' }}>
+          {res && (
+            <button class="acao" onClick={() => enviarArquivo(arquivoWav(res.audio, res.sampleRate, 'teste-precisao'), 'Teste de precisão do Reshimot')}>
+              ⬇ Gravação (.wav)
+            </button>
+          )}
+          {!rodando && (
+            <button class="acao" onClick={fechar}>
+              Fechar
+            </button>
+          )}
+          <button class="acao destaque" disabled={rodando} onClick={comecar}>
+            {res ? 'Repetir' : rodando ? '…' : 'Começar'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

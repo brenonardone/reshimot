@@ -7,14 +7,18 @@ import { usarLimiaresVoz } from '../midi/articulacao';
 export type Fase = 'pronto' | 'contagem' | 'gravando' | 'convertendo';
 export type Tela = 'estudio' | 'biblioteca' | 'ajustes';
 
-export type Modal = { tipo: 'fones'; substituir?: string } | { tipo: 'latencia' } | { tipo: 'renomear' } | { tipo: 'ensinar' } | { tipo: 'tecnicas' };
+export type Modal = { tipo: 'fones'; substituir?: string } | { tipo: 'latencia' } | { tipo: 'renomear' } | { tipo: 'ensinar' } | { tipo: 'tecnicas' } | { tipo: 'precisao' };
 
 export interface Deteccao {
   bpm: number;
   /** Segundos do áudio que viraram a batida 0. */
   offset: number;
   tom: { key: number; scale: ScaleId } | null;
-  anterior: { bpm: number; key: number; scale: ScaleId };
+  anterior: { bpm: number; key: number; scale: ScaleId; ajustarEscala?: boolean };
+  /** Só o tom foi detectado (gravou com metrônomo: o BPM é o seu). */
+  soTom?: boolean;
+  /** "Ajustar à escala" foi ligado por causa do tom detectado. */
+  escalaLigada?: boolean;
 }
 
 export interface Estado {

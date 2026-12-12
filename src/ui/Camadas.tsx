@@ -3,6 +3,7 @@ import { lerAudio } from '../store/audios';
 import { get, set, setCamada, setProjeto, useEstado } from '../store/store';
 import type { Camada } from '../store/model';
 import { pedirGravar } from './BotaoGravar';
+import { arquivoWav, enviarArquivo } from './acoes';
 
 export function apagarCamada(c: Camada) {
   if (c.travada) return set({ aviso: '🔒 Camada travada.' });
@@ -71,6 +72,17 @@ function Linha({ c, sel }: { c: Camada; sel: boolean }) {
               🗑 Apagar
             </button>
           </div>
+          {temAudio && (
+            <button
+              class="acao"
+              onClick={() => {
+                const a = lerAudio(c.audioId);
+                if (a) enviarArquivo(arquivoWav(a.samples, a.sampleRate, `${get().projeto.nome || 'reshimot'} ${c.nome}`));
+              }}
+            >
+              ⬇ Áudio original (.wav)
+            </button>
+          )}
           {c.travada && <p class="dica">🔒 Travada: não dá para regravar, apagar nem editar. Mudo, solo e volume continuam livres.</p>}
         </div>
       )}

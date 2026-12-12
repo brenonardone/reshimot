@@ -43,7 +43,7 @@ export function somClique(): Tone.Synth {
 }
 
 /** Metrônomo silencioso: um clarão na tela a cada tempo (mais forte no tempo 1). */
-function piscarTela(forte: boolean) {
+export function piscarTela(forte: boolean) {
   let el = document.getElementById('pisca');
   if (!el) {
     el = document.createElement('div');

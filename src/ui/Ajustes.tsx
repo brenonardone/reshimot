@@ -48,6 +48,9 @@ export function Ajustes() {
         <button class={`toggle ${aj.autoDetectar ? 'on' : ''}`} aria-pressed={aj.autoDetectar} onClick={() => alternar('autoDetectar')}>
           🔎 Detectar BPM e tom quando cantar sem metrônomo
         </button>
+        <button class="acao destaque" onClick={() => set({ modal: { tipo: 'precisao' } })}>
+          🎯 Teste de precisão{aj.ultimoTeste ? ` (${aj.ultimoTeste.acertos}/${aj.ultimoTeste.total})` : ''}
+        </button>
         <button class="acao" onClick={() => set({ modal: { tipo: 'latencia' } })}>
           ⏱ Calibrar latência ({aj.latenciaMs} ms)
         </button>

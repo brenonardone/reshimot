@@ -17,6 +17,7 @@ import { GuiaBateria } from './Bateria';
 import { GuiaTecnicas } from './Tecnicas';
 import { perfil } from '../profiles';
 import { useState } from 'preact/hooks';
+import { ConviteTeste } from './Precisao';
 
 type Aba = 'groove' | 'grade' | 'dinamica';
 const ABAS: [Aba, string][] = [
@@ -66,6 +67,7 @@ function Metronomo() {
   const met = useEstado((e) => e.ajustes.metronomo);
   const cont = useEstado((e) => e.ajustes.contagem);
   const lat = useEstado((e) => e.ajustes.latenciaMs);
+  const cal = useEstado((e) => !!e.ajustes.latenciaCalibrada);
   const sil = useEstado((e) => e.ajustes.silencioso);
   return (
     <div class="linha">
@@ -85,7 +87,7 @@ function Metronomo() {
         1-2-3-4 Contagem
       </button>
       <button class="toggle" style={{ flex: '0 0 auto' }} onClick={() => set({ modal: { tipo: 'latencia' } })} aria-label="Calibrar latência">
-        ⏱ {lat} ms
+        ⏱ {cal || lat > 0 ? `${lat} ms` : 'auto'}
       </button>
     </div>
   );
@@ -97,20 +99,25 @@ function BannerDeteccao() {
   return (
     <div class="deteccao" role="status">
       <span>
-        🔎 Detectei <b>{d.bpm} BPM</b>
+        🔎 {d.soTom ? 'Tom' : <>Detectei <b>{d.bpm} BPM</b></>}
         {d.tom && (
           <>
-            {' '}
-            · <b>{nomeTom(d.tom.key, d.tom.scale)}</b>
+            {d.soTom ? ' ' : ' · '}
+            <b>{nomeTom(d.tom.key, d.tom.scale)}</b>
           </>
         )}
+        {d.escalaLigada && <small> · notas ajustadas à escala</small>}
       </span>
-      <button class="mini" aria-label="Metade do BPM" onClick={() => ajustarDeteccao('metade')}>
-        ½×
-      </button>
-      <button class="mini" aria-label="Dobro do BPM" onClick={() => ajustarDeteccao('dobro')}>
-        2×
-      </button>
+      {!d.soTom && (
+        <>
+          <button class="mini" aria-label="Metade do BPM" onClick={() => ajustarDeteccao('metade')}>
+            ½×
+          </button>
+          <button class="mini" aria-label="Dobro do BPM" onClick={() => ajustarDeteccao('dobro')}>
+            2×
+          </button>
+        </>
+      )}
       <button class="mini" aria-label="Desfazer detecção" onClick={() => ajustarDeteccao('desfazer')}>
         ↶
       </button>
@@ -189,6 +196,7 @@ export function Estudio() {
       </header>
       {temCamadas && <TagsProjeto />}
       <ControleBpm />
+      <ConviteTeste />
       <BannerDeteccao />
       {temCamadas && (
         <>

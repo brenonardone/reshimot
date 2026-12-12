@@ -44,7 +44,7 @@ const { Midi } = require('@tonejs/midi');
   await p.waitForTimeout(200);
   const depoisApagar = await baixar();
   // 2) desfazer
-  await p.getByRole('button', { name: 'Desfazer' }).click();
+  await p.getByRole('button', { name: 'Desfazer', exact: true }).click();
   const depoisDesfazer = await baixar();
   // 3) Mover: arrastar a 2ª nota 2 semitons para cima
   await p.getByRole('radio', { name: /Mover/ }).click();

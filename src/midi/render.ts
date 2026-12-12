@@ -1,5 +1,5 @@
 import { mediana, prng } from '../audio/dsp';
-import { ajustarAEscala, GRADES } from './theory';
+import { ajustarAEscala, corrigirAfinacao, GRADES } from './theory';
 import { aplicarArticulacoes } from './articulacao';
 import type { DrumKind, DrumHit, MidiNote, Profile, RawNote, RenderSettings } from './types';
 
@@ -26,9 +26,13 @@ export const clampVel = (v: number) => Math.max(1, Math.min(127, Math.round(v)))
 /** Etapa 1: altura conforme o perfil (oitava, faixa) — devolve notas ainda com tempos crus. */
 export function aplicarAltura(notes: RawNote[], prof: Profile, s: RenderSettings): MidiNote[] {
   const rmsMax = Math.max(1e-9, ...notes.map((n) => n.rms));
+  // desconta a afinação de quem cantou (as notas à mão já estão na grade)
+  const auto = notes.filter((n) => !n.manual);
+  const corrigida = new Map(corrigirAfinacao(auto).map((p, i) => [auto[i].id, p]));
   return notes.map((n) => {
+    const pitch = corrigida.get(n.id) ?? n.pitch;
     // "Ajustar à escala": a nota desafinada vai para o grau da escala mais próximo
-    const base = !n.manual && s.ajustarEscala ? ajustarAEscala(n.pitch, s.key, s.scale) : Math.round(n.pitch);
+    const base = !n.manual && s.ajustarEscala ? ajustarAEscala(pitch, s.key, s.scale) : Math.round(pitch);
     return {
       id: n.id,
       pitch: dobrarNaFaixa(base + prof.oitava * 12, prof.faixa),

@@ -107,8 +107,22 @@ desenvolvimento, publique (abaixo) ou use um túnel HTTPS (ex.: `npx localtunnel
 - **Android (Chrome):** abra o endereço → menu ⋮ → **Instalar app**.
 - **iPhone (Safari):** abra o endereço → Compartilhar → **Adicionar à Tela de Início**.
 
-Dicas: use **fones com fio** para gravar camadas por cima (Bluetooth tem atraso), e rode
-**Calibrar latência** (⏱) uma vez em cada aparelho, sem fones, com volume alto.
+**Primeira coisa a fazer em cada aparelho: 🎯 Teste de precisão** (card no estúdio ou em Ajustes).
+O app toca 8 notas, você repete com "lá", e ele mede o **atraso real do aparelho**, a **sua afinação**
+e qual detector (IA ou rápido) acertou mais — e aplica tudo sozinho. O botão "Gravação (.wav)"
+guarda o que foi cantado, para virar amostra de teste.
+
+O que o app faz para acertar mais, sem você precisar ajustar:
+- **Atraso automático:** sem calibração, usa a latência que o próprio navegador informa (antes era 0 ms,
+  o que empurrava as notas para a semicolcheia seguinte).
+- **Correção de afinação:** se você canta tudo um pouco acima ou abaixo (ou vai "descendo" aos poucos),
+  o app mede esse desvio e desconta antes de escolher a nota.
+- **Tom automático:** na primeira camada, o tom é detectado e, se estiver claro, "Ajustar à escala" é
+  ligado sozinho (dá para desfazer no aviso).
+- Cada camada tem **⬇ Áudio original (.wav)** para exportar o que foi gravado.
+
+Dicas: use **fones com fio** para gravar camadas por cima (Bluetooth tem atraso). **Calibrar latência**
+(⏱) continua disponível para ajustar à mão.
 
 ## Publicar
 

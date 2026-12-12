@@ -8,8 +8,14 @@ import { guardarAudio } from '../store/audios';
 import { get, set, setProjeto } from '../store/store';
 import type { Camada } from '../store/model';
 import { perfil } from '../profiles';
-import { iniciarAudio, iniciarTransporteEm, parar, pararTransporte, tocar, tocarClique } from './player';
+import { iniciarAudio, iniciarTransporteEm, parar, pararTransporte, piscarTela, tocar, tocarClique } from './player';
+import { criarInstrumento } from './instruments';
+import { avaliar, FRASE, type Avaliacao } from '../audio/precisao';
 import { medirLatencia, type ResultadoLatencia } from '../audio/latencia';
+import { corrigirAfinacao } from '../midi/theory';
+
+/** Correlação a partir da qual o tom detectado é confiável o bastante para ligar "ajustar à escala". */
+const TOM_CLARO = 0.75;
 
 interface Sessao {
   tInicio: number;
@@ -30,6 +36,12 @@ export function nomeAutomatico(d = new Date()): string {
 export interface OpcoesGravar {
   /** Regravar esta camada (mantém instrumento e volume). */
   substituir?: string;
+}
+
+/** Compensação de latência em uso: a calibrada, ou a estimativa do aparelho. */
+export function latenciaEmUso(): number {
+  const aj = get().ajustes;
+  return aj.latenciaCalibrada || aj.latenciaMs > 0 ? aj.latenciaMs : gravador.latenciaEstimadaMs();
 }
 
 /** Inicia a gravação: contagem de 1 compasso → grava (sozinha até o fim do loop, se fixo). */
@@ -69,7 +81,7 @@ export async function gravar(o: OpcoesGravar = {}): Promise<void> {
   set({ fase: nContagem ? 'contagem' : 'gravando', contagem: nContagem });
   if (fixo) {
     const dur = p.compassos * p.compasso * batida;
-    const espera = (tInicio + dur - Tone.now() + aj.latenciaMs / 1000 + 0.15) * 1000;
+    const espera = (tInicio + dur - Tone.now() + latenciaEmUso() / 1000 + 0.15) * 1000;
     sessao.timer = setTimeout(() => finalizar(tInicio + dur), espera);
   }
 }
@@ -96,8 +108,7 @@ async function finalizar(tFim: number) {
   if (!s) return;
   sessao = null;
   if (s.timer) clearTimeout(s.timer);
-  const { ajustes: aj } = get();
-  const lat = aj.latenciaMs / 1000;
+  const lat = latenciaEmUso() / 1000;
   // espera o áudio da latência chegar antes de recortar
   const falta = tFim + lat + 0.1 - Tone.now();
   if (falta > 0) await new Promise((r) => setTimeout(r, falta * 1000));
@@ -141,8 +152,16 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
       bpm = Math.max(40, Math.min(240, andamento.bpm));
       offset = andamento.offset;
     }
-    if (!ehBateria) tom = detectarTom(det.notas.map((n) => ({ pitch: n.pitch, dur: n.fim - n.inicio })));
   }
+  // 1ª camada cantada/tocada: detecta o tom (com a afinação de quem canta já descontada)
+  const primeira = !outras.length && !ehBateria;
+  if (primeira) {
+    const brutas = det.notas.map((n) => ({ pitch: n.pitch, dur: n.fim - n.inicio, start: n.inicio }));
+    const corrigidas = corrigirAfinacao(brutas);
+    tom = detectarTom(brutas.map((n, i) => ({ pitch: corrigidas[i], dur: n.dur })));
+  }
+  // tom claro → "ajustar à escala" ligado (corrige as notas que escaparam da escala)
+  const ligarEscala = !!tom && tom.confianca >= TOM_CLARO && !p.groove.ajustarEscala;
   const notas = paraBatidas(det.notas, bpm, offset);
   const hits = ataquesParaBatidas(ataques, bpm, offset);
   if (ehBateria ? !hits.length : !notas.length) {
@@ -179,11 +198,28 @@ export async function processar(audio: Float32Array, sr: number, s: { fixo: bool
     compassos = compassosPara(ehBateria ? hits : notas, p.compasso);
   }
   const mudTom = tom ? { key: tom.key, scale: tom.scale } : {};
-  setProjeto({ camadas, compassos, bpm, ...mudTom, nome: p.nome || nomeAutomatico() });
+  setProjeto({
+    camadas,
+    compassos,
+    bpm,
+    ...mudTom,
+    ...(ligarEscala ? { groove: { ...p.groove, ajustarEscala: true } } : {}),
+    nome: p.nome || nomeAutomatico(),
+  });
   set({
     camadaSel: camada.id,
     aviso: det.aviso ?? null,
-    deteccao: auto && (bpm !== p.bpm || tom) ? { bpm, offset, tom: tom ? { key: tom.key, scale: tom.scale } : null, anterior: { bpm: p.bpm, key: p.key, scale: p.scale } } : null,
+    deteccao:
+      (auto && bpm !== p.bpm) || tom
+        ? {
+            bpm,
+            offset,
+            tom: tom ? { key: tom.key, scale: tom.scale } : null,
+            anterior: { bpm: p.bpm, key: p.key, scale: p.scale, ajustarEscala: p.groove.ajustarEscala },
+            soTom: !auto,
+            escalaLigada: ligarEscala,
+          }
+        : null,
   });
   await tocar();
 }
@@ -245,7 +281,7 @@ export function ajustarDeteccao(acao: 'metade' | 'dobro' | 'desfazer') {
   const ehBat = camadas[0] && perfil(camadas[0].instrumento).bateria;
   const compassos = compassosPara(camadas.flatMap((x): { start: number; dur: number }[] => (ehBat ? x.hits : x.notas)), p.compasso);
   if (acao === 'desfazer') {
-    setProjeto({ camadas, bpm, compassos, key: d.anterior.key, scale: d.anterior.scale });
+    setProjeto({ camadas, bpm, compassos, key: d.anterior.key, scale: d.anterior.scale, groove: { ...p.groove, ajustarEscala: !!d.anterior.ajustarEscala } });
     set({ deteccao: null });
   } else {
     setProjeto({ camadas, bpm, compassos });
@@ -278,4 +314,67 @@ export async function gravarExemplos(segundos = 4): Promise<import('../audio/ons
     .sort((a, b) => b.rms - a.rms)
     .slice(0, 8)
     .map(({ centroide, grave, decaimento }) => ({ centroide, grave, decaimento }));
+}
+
+export type FaseTeste = 'contagem' | 'ouvir' | 'prepare' | 'cantar' | 'analisando';
+
+export interface ResultadoTeste {
+  ia: Avaliacao | null;
+  rapido: Avaliacao;
+  melhor: 'ia' | 'yin';
+  audio: Float32Array;
+  sampleRate: number;
+}
+
+/**
+ * Teste de precisão (≈ 25 s): contagem → o app toca a frase → contagem → você repete.
+ * Enquanto você canta, o tempo é marcado só pela luz (o clique não entra na gravação).
+ * Nada de compensação aqui: é justamente o atraso que estamos medindo.
+ */
+export async function testePrecisao(base: number, fase: (f: FaseTeste, n?: number) => void): Promise<ResultadoTeste> {
+  await iniciarAudio();
+  await gravador.abrir();
+  parar();
+  const BPM = 90;
+  const bat = 60 / BPM;
+  const piano = criarInstrumento(perfil('piano'));
+  piano.saida.toDestination();
+  const t0 = Tone.now() + 0.3;
+  const em = (b: number) => t0 + b * bat;
+  const ui = (t: number, f: FaseTeste, n?: number) => Tone.getDraw().schedule(() => fase(f, n), t);
+  for (let i = 0; i < 4; i++) {
+    tocarClique(em(i), i === 0, false);
+    ui(em(i), 'contagem', 4 - i);
+  }
+  FRASE.forEach((g, i) => {
+    piano.tocar({ id: '', pitch: base + g, start: 0, dur: 0.9, velocity: 100 }, em(4 + i), bat * 0.9);
+    ui(em(4 + i), 'ouvir', i + 1);
+  });
+  for (let i = 0; i < 4; i++) {
+    tocarClique(em(12 + i), i === 0, false);
+    ui(em(12 + i), 'prepare', 4 - i);
+  }
+  const tCantar = em(16);
+  for (let i = 0; i < 8; i++) {
+    Tone.getDraw().schedule(() => piscarTela(i % 4 === 0), em(16 + i));
+    ui(em(16 + i), 'cantar', i + 1);
+  }
+  gravador.iniciar();
+  const fim = tCantar + 8 * bat + 0.7;
+  await new Promise((r) => setTimeout(r, (fim - Tone.now() + 0.2) * 1000));
+  fase('analisando');
+  const audio = gravador.parar(tCantar - 0.3, fim);
+  piano.dispose();
+  const sr = gravador.sampleRate;
+  const esperadas = FRASE.map((g, i) => ({ pitch: base + g, inicio: 0.3 + i * bat }));
+  const rapido = avaliar(esperadas, (await detectarMelodia(audio, sr, 'yin')).notas, bat);
+  let ia: Avaliacao | null = null;
+  try {
+    const d = await detectarMelodia(audio, sr, 'ia');
+    if (d.usado === 'ia') ia = avaliar(esperadas, d.notas, bat);
+  } catch {
+    /* IA indisponível: fica o rápido */
+  }
+  const melhor = ia && ia.acertos > rapido.acertos ? 'ia' : 'yin';
+  return { ia, rapido, melhor, audio, sampleRate: sr };
 }

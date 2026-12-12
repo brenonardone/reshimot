@@ -267,3 +267,16 @@ body.travar-rolagem { overflow: hidden; }
 .progressao { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .progressao .compasso { flex: 1 1 22%; min-width: 70px; background: var(--bg2); border: 1px solid var(--borda); border-radius: 10px; padding: 4px 8px; color: var(--acento); font-weight: 700; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .progressao .compasso small { color: var(--txt2); font-weight: 400; margin-right: 6px; }
+
+/* Teste de precisão */
+.convite-teste p { margin: 6px 0 10px; }
+.teste-fase { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 0; font-size: 18px; text-align: center; }
+.teste-fase b { font-size: 56px; color: var(--acento); line-height: 1; }
+.teste-resultado .placar { font-size: 18px; margin: 4px 0 10px; }
+.teste-resultado .placar b { font-size: 34px; color: var(--acento); }
+.teste-notas { list-style: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.teste-notas li { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 8px; border: 1px solid var(--borda); font-weight: 700; font-size: 13px; }
+.teste-notas li.ok { border-color: var(--acento); }
+.teste-notas li.erro { border-color: var(--rec); }
+.teste-notas small { font-weight: 400; color: var(--txt2); font-size: 11px; }
+.erro-txt { color: var(--rec); }

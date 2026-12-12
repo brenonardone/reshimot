@@ -89,6 +89,21 @@ export class Gravador {
     }
   }
 
+  /**
+   * Atraso estimado entre o som programado e a voz chegando ao microfone (ms):
+   * saída (alto-falante) + processamento + entrada (microfone), como o aparelho informa.
+   */
+  latenciaEstimadaMs(): number {
+    const raw = Tone.getContext().rawContext as unknown as AudioContext & { outputLatency?: number };
+    const saida = raw.outputLatency || 0;
+    const base = raw.baseLatency || 0;
+    const track = this.stream?.getAudioTracks()[0];
+    const entrada = (track?.getSettings() as { latency?: number } | undefined)?.latency ?? 0;
+    // sem informação do aparelho, um valor típico de celular
+    const total = saida + base + entrada || 0.12;
+    return Math.round(Math.max(20, Math.min(350, total * 1000)));
+  }
+
   iniciar() {
     this.blocos = [];
     this.capturando = true;

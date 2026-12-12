@@ -76,6 +76,11 @@ export interface Ajustes {
   vibrar: boolean;
   contagem: boolean;
   latenciaMs: number;
+  /** A latência foi medida/ajustada pela pessoa (senão, usa a estimativa do aparelho). */
+  latenciaCalibrada?: boolean;
+  /** Resultado do último teste de precisão. */
+  ultimoTeste?: { acertos: number; total: number; atrasoMs: number; afinacaoCents: number; detector: 'ia' | 'yin'; quando: number };
+  testeDispensado?: boolean;
   detector: Detector;
   instrumento: string;
   avisoFonesVisto: boolean;
