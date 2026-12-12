@@ -94,3 +94,57 @@ export function prng(seed: number): () => number {
 
 let contador = 0;
 export const novoId = (pref = 'n') => `${pref}${Date.now().toString(36)}${(contador++).toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+
+/** Frequências do clique do metrônomo: tons puros, acima da voz, fáceis de filtrar. */
+export const FREQ_CLIQUE = { forte: 3520, fraco: 2637 } as const;
+
+function notch(x: Float32Array, sr: number, f: number, q: number): void {
+  if (f >= sr / 2 - 100) return;
+  const w = (2 * Math.PI * f) / sr;
+  const al = Math.sin(w) / (2 * q);
+  const c = Math.cos(w);
+  const a0 = 1 + al;
+  const b0 = 1 / a0, b1 = (-2 * c) / a0, b2 = 1 / a0, a1 = (-2 * c) / a0, a2 = (1 - al) / a0;
+  // ida e volta: sem atraso de fase
+  for (const dir of [1, -1]) {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let k = 0; k < x.length; k++) {
+      const i = dir > 0 ? k : x.length - 1 - k;
+      const v = x[i];
+      const y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = v; y2 = y1; y1 = y;
+      x[i] = y;
+    }
+  }
+}
+
+/**
+ * Tira da gravação o clique do metrônomo que vazou do alto-falante para o microfone.
+ * `tempos` = quando cada clique chega na gravação (s, desde o início do trecho). Só mexe numa
+ * janela curta em volta de cada clique, filtrando as frequências do clique (e a 2ª harmônica);
+ * fora dali o áudio fica intacto.
+ */
+export function removerCliques(audio: Float32Array, sr: number, tempos: number[]): Float32Array {
+  if (!tempos.length) return audio;
+  const out = audio.slice();
+  const ANTES = 0.06, DEPOIS = 0.2, BORDA = 0.01, MARGEM = 0.15;
+  for (const t of tempos) {
+    const a = Math.max(0, Math.floor((t - ANTES - MARGEM) * sr));
+    const b = Math.min(audio.length, Math.ceil((t + DEPOIS + MARGEM) * sr));
+    if (b - a < 16) continue;
+    const seg = audio.slice(a, b);
+    for (const f of [FREQ_CLIQUE.forte, FREQ_CLIQUE.fraco]) {
+      notch(seg, sr, f, 8);
+      notch(seg, sr, 2 * f, 8);
+    }
+    const i0 = Math.floor((t - ANTES) * sr) - a;
+    const i1 = Math.ceil((t + DEPOIS) * sr) - a;
+    const bd = Math.max(1, Math.round(BORDA * sr));
+    for (let i = Math.max(0, i0 - bd); i < Math.min(seg.length, i1 + bd); i++) {
+      // mistura suave nas bordas da janela
+      const m = i < i0 ? (i - (i0 - bd)) / bd : i > i1 ? 1 - (i - i1) / bd : 1;
+      out[a + i] = m * seg[i] + (1 - m) * out[a + i];
+    }
+  }
+  return out;
+}

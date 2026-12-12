@@ -1,4 +1,5 @@
 import * as Tone from 'tone';
+import { FREQ_CLIQUE } from '../audio/dsp';
 import { perfil } from '../profiles';
 import { notasDaCamada } from '../midi/projeto';
 import type { MidiNote } from '../midi/types';
@@ -36,7 +37,8 @@ export async function iniciarAudio(): Promise<void> {
 
 export function somClique(): Tone.Synth {
   if (!clique) {
-    clique = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }).toDestination();
+    // ataque de 3 ms: tom limpo (sem estalo de banda larga), fácil de filtrar da gravação
+    clique = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.003, decay: 0.05, sustain: 0, release: 0.02 } }).toDestination();
     clique.volume.value = -6;
   }
   return clique;
@@ -56,9 +58,19 @@ export function piscarTela(forte: boolean) {
   el.classList.add('on');
 }
 
+const cliques: number[] = [];
+/** Cliques que saíram pelo alto-falante entre a e b (tempo do AudioContext). */
+export function cliquesEntre(a: number, b: number): number[] {
+  return cliques.filter((t) => t >= a && t <= b);
+}
+
 /** Toca um clique de metrônomo no tempo absoluto `t` (forte = tempo 1). */
 export function tocarClique(t: number, forte: boolean, vibrar = get().ajustes.vibrar) {
-  if (!get().ajustes.silencioso) somClique().triggerAttackRelease(forte ? 1760 : 1100, 0.03, t, forte ? 1 : 0.6);
+  if (!get().ajustes.silencioso) {
+    somClique().triggerAttackRelease(forte ? FREQ_CLIQUE.forte : FREQ_CLIQUE.fraco, 0.03, t, forte ? 1 : 0.6);
+    cliques.push(t);
+    if (cliques.length > 400) cliques.splice(0, cliques.length - 400);
+  }
   else Tone.getDraw().schedule(() => piscarTela(forte), t);
   if (vibrar && 'vibrate' in navigator) Tone.getDraw().schedule(() => navigator.vibrate?.(forte ? 40 : 20), t);
 }

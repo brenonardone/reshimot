@@ -8,7 +8,8 @@ import { guardarAudio } from '../store/audios';
 import { get, set, setProjeto } from '../store/store';
 import type { Camada } from '../store/model';
 import { perfil } from '../profiles';
-import { iniciarAudio, iniciarTransporteEm, parar, pararTransporte, piscarTela, tocar, tocarClique } from './player';
+import { cliquesEntre, iniciarAudio, iniciarTransporteEm, parar, pararTransporte, piscarTela, tocar, tocarClique } from './player';
+import { removerCliques } from '../audio/dsp';
 import { criarInstrumento } from './instruments';
 import { avaliar, FRASE, type Avaliacao } from '../audio/precisao';
 import { medirLatencia, type ResultadoLatencia } from '../audio/latencia';
@@ -112,7 +113,9 @@ async function finalizar(tFim: number) {
   // espera o áudio da latência chegar antes de recortar
   const falta = tFim + lat + 0.1 - Tone.now();
   if (falta > 0) await new Promise((r) => setTimeout(r, falta * 1000));
-  const audio = gravador.parar(s.tInicio + lat, tFim + lat);
+  const bruto = gravador.parar(s.tInicio + lat, tFim + lat);
+  // o clique do metrônomo que vazou pelo alto-falante sai da gravação
+  const audio = removerCliques(bruto, gravador.sampleRate, cliquesEntre(s.tInicio - 0.3, tFim).map((t) => t - s.tInicio));
   pararTransporte();
   set({ fase: 'convertendo', progresso: 0 });
   try {
@@ -369,7 +372,7 @@ export async function testePrecisao(base: number, fase: (f: FaseTeste, n?: numbe
   const fim = em(24) + 0.7;
   await new Promise((r) => setTimeout(r, (fim - Tone.now() + 0.2) * 1000));
   fase('analisando');
-  const tudo = gravador.parar(tIni, fim);
+  const tudo = removerCliques(gravador.parar(tIni, fim), gravador.sampleRate, cliquesEntre(tIni, fim).map((t) => t - tIni + latenciaEmUso() / 1000));
   piano.dispose();
   const sr = gravador.sampleRate;
   const trecho = (a: number, b: number) => tudo.subarray(Math.max(0, Math.round((a - tIni) * sr)), Math.round((b - tIni) * sr));
