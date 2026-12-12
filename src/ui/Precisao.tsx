@@ -16,7 +16,7 @@ const TEXTO: Record<FaseTeste, string> = {
 
 /** Card no estúdio enquanto o teste não foi feito. */
 export function ConviteTeste() {
-  const feito = useEstado((e) => !!e.ajustes.ultimoTeste || !!e.ajustes.testeDispensado);
+  const feito = useEstado((e) => !!e.ajustes.ultimoTeste?.v2 || !!e.ajustes.testeDispensado);
   if (feito) return null;
   return (
     <section class="painel convite-teste">

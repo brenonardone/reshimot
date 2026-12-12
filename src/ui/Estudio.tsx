@@ -89,6 +89,9 @@ function Metronomo() {
       <button class="toggle" style={{ flex: '0 0 auto' }} onClick={() => set({ modal: { tipo: 'latencia' } })} aria-label="Calibrar latência">
         ⏱ {cal || lat > 0 ? `${lat} ms` : 'auto'}
       </button>
+      <button class="toggle" style={{ flex: '0 0 auto' }} onClick={() => set({ modal: { tipo: 'precisao' } })} aria-label="Teste de precisão">
+        🎯 Teste
+      </button>
     </div>
   );
 }

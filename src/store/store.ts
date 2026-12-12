@@ -65,7 +65,7 @@ function lerAjustes(): Ajustes {
   try {
     const aj: Ajustes = { ...ajustesPadrao, ...JSON.parse(localStorage.getItem(AJUSTES_KEY) ?? '{}') };
     // a 1ª versão do teste aplicava o atraso de reação da pessoa como latência: desfaz
-    if (aj.ultimoTeste && !aj.ultimoTeste.v2 && aj.latenciaMs === aj.ultimoTeste.atrasoMs) {
+    if (aj.ultimoTeste && !aj.ultimoTeste.v2) {
       aj.latenciaMs = 0;
       aj.latenciaCalibrada = false;
       aj.ultimoTeste = undefined;
