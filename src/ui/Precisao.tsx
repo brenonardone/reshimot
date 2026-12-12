@@ -50,14 +50,12 @@ export function ModalPrecisao() {
       setRes(r);
       const a = r.melhor === 'ia' && r.ia ? r.ia : r.rapido;
       // aplica na hora: atraso medido e o detector que acertou mais
-      if (a.acertos >= 4) {
-        setAjustes({
-          latenciaMs: Math.max(0, Math.min(400, a.atrasoMs)),
-          latenciaCalibrada: true,
-          detector: r.melhor,
-          ultimoTeste: { acertos: a.acertos, total: a.total, atrasoMs: a.atrasoMs, afinacaoCents: a.afinacaoCents, detector: r.melhor, quando: Date.now() },
-        });
-      }
+      // o atraso aplicado é o do APARELHO (piano ouvido pelo microfone), não o da sua reação
+      setAjustes({
+        ...(r.aparelhoMs !== null ? { latenciaMs: Math.min(400, r.aparelhoMs), latenciaCalibrada: true } : {}),
+        ...(a.acertos >= 4 ? { detector: r.melhor } : {}),
+        ultimoTeste: { acertos: a.acertos, total: a.total, atrasoMs: r.latenciaMs, afinacaoCents: a.afinacaoCents, detector: r.melhor, quando: Date.now(), v2: true },
+      });
     } catch (e) {
       set({ erro: e instanceof Error ? e.message : String(e) });
       setFase(null);
@@ -72,8 +70,8 @@ export function ModalPrecisao() {
         {!fase && (
           <>
             <p>
-              O app toca <b>8 notas</b> (Dó Ré Mi Fá Sol Fá Mi Ré). Depois de uma contagem, <b>repita igual</b>, uma nota por luz piscando,
-              com “lá”. Fique num lugar silencioso; com ou sem fones.
+              O app toca <b>8 notas</b> (Dó Ré Mi Fá Sol Fá Mi Ré). Depois de uma contagem, <b>repita igual</b>, uma nota por clique,
+              com “lá”. Faça <b>sem fone</b> e com o volume alto: o microfone precisa ouvir o piano para medir o atraso do aparelho.
             </p>
             <div class="segmentado" role="radiogroup" aria-label="Sua voz">
               <button role="radio" aria-checked={voz === 48} class={voz === 48 ? 'on' : ''} onClick={() => setVoz(48)}>
@@ -109,18 +107,30 @@ export function ModalPrecisao() {
                 <li class={n.ok ? 'ok' : 'erro'}>
                   {nome(n.esperada)}
                   <small>{n.ok ? '✓' : n.entendida !== undefined ? `→ ${nome(n.entendida)}` : 'não ouvi'}</small>
+                  {n.cents !== undefined && <small class="cents">{n.cents > 0 ? '+' : ''}{n.cents}</small>}
                 </li>
               ))}
             </ul>
             <p class="dica">
-              ⏱ Atraso do aparelho: <b>{a.atrasoMs} ms</b>
-              {a.acertos >= 4 ? ' — já aplicado às próximas gravações.' : '.'}
+              O número embaixo de cada nota é a distância da sua voz até a nota certa, em cents (100 = 1 semitom), já descontada a sua afinação geral. Acima de ±50, a nota
+              vira a vizinha.
+              <br />
+              ⏱ Atraso do aparelho: <b>{res.latenciaMs} ms</b>
+              {res.aparelhoMs !== null ? ' (medido pelo microfone) — aplicado.' : ' (estimado: o microfone não ouviu o piano; fone?)'}
+              <br />
+              🥁 Seu tempo: <b>{Math.abs(res.vozMs) <= 60 ? 'no tempo' : `${Math.abs(res.vozMs)} ms ${res.vozMs > 0 ? 'atrasado' : 'adiantado'}`}</b>
+              {Math.abs(res.vozMs) > 60 && ' — a quantização corrige.'}
               <br />
               🎵 Sua afinação: <b>{a.afinacaoCents > 0 ? '+' : ''}{a.afinacaoCents} cents</b>
               {Math.abs(a.afinacaoCents) >= 20 ? ' — o app desconta isso sozinho.' : ' — ótima.'}
               <br />
               🧠 Detector que acertou mais: <b>{res.melhor === 'ia' ? 'IA' : 'rápido'}</b>
-              {res.ia && ` (IA ${res.ia.acertos}/8, rápido ${res.rapido.acertos}/8)`}
+              {` (IA ${res.ia ? `${res.ia.acertos}/8` : '—'}, rápido ${res.rapido.acertos}/8)`}
+              <br />
+              <small class="diag">
+                IA: {res.iaInfo.notas} notas · {res.iaInfo.backend} · autoteste {res.iaInfo.autoteste === null ? '?' : res.iaInfo.autoteste ? 'ok' : 'falhou'}
+                {res.iaInfo.erro ? ` · ${res.iaInfo.erro}` : ''}
+              </small>
               {a.extras > 0 && (
                 <>
                   <br />

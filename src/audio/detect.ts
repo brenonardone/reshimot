@@ -81,7 +81,8 @@ export async function detectarMelodia(
 ): Promise<ResultadoDeteccao> {
   if (op.instrumento) {
     try {
-      const { detectarNotasBasicPitch } = await import('./basicpitch');
+      const { detectarNotasBasicPitch, verificarIA } = await import('./basicpitch');
+      if (!(await verificarIA())) throw new Error('a IA não funciona neste aparelho');
       return { notas: agruparAcordes(limparHarmonicos(await detectarNotasBasicPitch(audio, sampleRate, progresso))), usado: 'ia' };
     } catch (e) {
       console.warn('basic-pitch falhou, usando YIN', e);
@@ -97,7 +98,8 @@ export async function detectarMelodia(
   const comExpr = (notas: NotaSeg[]) => medirExpressao(notas, quadros);
   if (detector !== 'yin') {
     try {
-      const { detectarNotasBasicPitch } = await import('./basicpitch');
+      const { detectarNotasBasicPitch, verificarIA } = await import('./basicpitch');
+      if (!(await verificarIA())) throw new Error('a IA não funciona neste aparelho');
       const notas = await detectarNotasBasicPitch(audio, sampleRate, progresso);
       if (notas.length || detector === 'ia') return { notas: comExpr(notas), usado: 'ia' };
     } catch (e) {

@@ -280,3 +280,5 @@ body.travar-rolagem { overflow: hidden; }
 .teste-notas li.erro { border-color: var(--rec); }
 .teste-notas small { font-weight: 400; color: var(--txt2); font-size: 11px; }
 .erro-txt { color: var(--rec); }
+.teste-notas small.cents { font-size: 10px; opacity: 0.8; }
+.diag { color: var(--txt2); font-size: 11px; }

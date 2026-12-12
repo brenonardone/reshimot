@@ -3,6 +3,7 @@
  * Carregado sob demanda (import dinâmico) para não pesar na abertura do app.
  */
 import { BasicPitch, addPitchBendsToNoteEvents, noteFramesToTime, outputToNotesPoly } from '@spotify/basic-pitch';
+import * as tf from '@tensorflow/tfjs';
 import type { GraphModel } from '@tensorflow/tfjs';
 import { reamostrar, rms } from './dsp';
 import type { NotaSeg } from './yin';
@@ -12,6 +13,52 @@ let instancia: BasicPitch | null = null;
 function modelo(): BasicPitch {
   if (!instancia) instancia = new BasicPitch(`${import.meta.env.BASE_URL}model/model.json`);
   return instancia;
+}
+
+const CHAVE_BACKEND = 'reshimot:ia-backend';
+let verificada: Promise<boolean> | null = null;
+
+/** Nome do motor em uso (webgl = placa de vídeo, cpu = processador). */
+export function backendIA(): string {
+  return tf.getBackend() ?? '?';
+}
+
+async function tomTeste(): Promise<boolean> {
+  // 1,2 s de um Lá 220 Hz com harmônicos: a rede tem que achar a nota 57
+  const sr = 22050;
+  const x = new Float32Array(Math.round(sr * 1.6));
+  for (let i = Math.round(sr * 0.2); i < Math.round(sr * 1.4); i++) {
+    const t = i / sr;
+    let v = 0;
+    for (let k = 1; k <= 5; k++) v += Math.sin(2 * Math.PI * 220 * k * t) / k;
+    x[i] = 0.3 * v;
+  }
+  const notas = await detectarNotasBasicPitch(x, sr);
+  return notas.some((n) => Math.abs(n.pitch - 57) < 0.6 && n.fim - n.inicio > 0.6);
+}
+
+/**
+ * Autoteste da IA neste aparelho (uma vez por sessão). Algumas placas de vídeo de celular fazem as
+ * contas com pouca precisão e a rede para de achar notas: aí troca para o processador (mais lento,
+ * mas certo) e guarda a escolha. Devolve se a IA está funcionando.
+ */
+export function verificarIA(): Promise<boolean> {
+  if (verificada) return verificada;
+  verificada = (async () => {
+    const salvo = typeof localStorage !== 'undefined' ? localStorage.getItem(CHAVE_BACKEND) : null;
+    if (salvo === 'cpu' && tf.getBackend() !== 'cpu') await tf.setBackend('cpu');
+    await tf.ready();
+    if (await tomTeste()) return true;
+    if (tf.getBackend() === 'cpu') return false;
+    console.warn('IA: resultado errado em', tf.getBackend(), '— trocando para cpu');
+    await tf.setBackend('cpu');
+    await tf.ready();
+    instancia = null; // recarrega o modelo no novo motor
+    const ok = await tomTeste();
+    if (ok) localStorage.setItem(CHAVE_BACKEND, 'cpu');
+    return ok;
+  })();
+  return verificada;
 }
 
 /** Permite injetar o modelo (testes em Node). */

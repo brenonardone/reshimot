@@ -322,14 +322,22 @@ export interface ResultadoTeste {
   ia: Avaliacao | null;
   rapido: Avaliacao;
   melhor: 'ia' | 'yin';
+  /** Atraso do aparelho medido pelo próprio microfone ouvindo o piano (null = não ouviu: fone?). */
+  aparelhoMs: number | null;
+  /** Atraso que fica valendo para as gravações. */
+  latenciaMs: number;
+  /** Quanto você cantou depois (+) ou antes (−) do tempo, já descontado o aparelho. */
+  vozMs: number;
+  /** Diagnóstico da IA neste aparelho. */
+  iaInfo: { notas: number; backend: string; autoteste: boolean | null; erro?: string };
   audio: Float32Array;
   sampleRate: number;
 }
 
 /**
- * Teste de precisão (≈ 25 s): contagem → o app toca a frase → contagem → você repete.
- * Enquanto você canta, o tempo é marcado só pela luz (o clique não entra na gravação).
- * Nada de compensação aqui: é justamente o atraso que estamos medindo.
+ * Teste de precisão (≈ 25 s): contagem → o app toca a frase → contagem → você repete com o clique.
+ * A gravação cobre o teste inteiro: o piano captado pelo microfone mede o atraso real do aparelho
+ * (sem depender de quando a pessoa reage); o canto mede afinação e acertos.
  */
 export async function testePrecisao(base: number, fase: (f: FaseTeste, n?: number) => void): Promise<ResultadoTeste> {
   await iniciarAudio();
@@ -339,7 +347,7 @@ export async function testePrecisao(base: number, fase: (f: FaseTeste, n?: numbe
   const bat = 60 / BPM;
   const piano = criarInstrumento(perfil('piano'));
   piano.saida.toDestination();
-  const t0 = Tone.now() + 0.3;
+  const t0 = Tone.now() + 0.4;
   const em = (b: number) => t0 + b * bat;
   const ui = (t: number, f: FaseTeste, n?: number) => Tone.getDraw().schedule(() => fase(f, n), t);
   for (let i = 0; i < 4; i++) {
@@ -347,34 +355,55 @@ export async function testePrecisao(base: number, fase: (f: FaseTeste, n?: numbe
     ui(em(i), 'contagem', 4 - i);
   }
   FRASE.forEach((g, i) => {
-    piano.tocar({ id: '', pitch: base + g, start: 0, dur: 0.9, velocity: 100 }, em(4 + i), bat * 0.9);
+    piano.tocar({ id: '', pitch: base + g, start: 0, dur: 0.9, velocity: 110 }, em(4 + i), bat * 0.9);
     ui(em(4 + i), 'ouvir', i + 1);
   });
-  for (let i = 0; i < 4; i++) {
-    tocarClique(em(12 + i), i === 0, false);
-    ui(em(12 + i), 'prepare', 4 - i);
-  }
-  const tCantar = em(16);
-  for (let i = 0; i < 8; i++) {
-    Tone.getDraw().schedule(() => piscarTela(i % 4 === 0), em(16 + i));
-    ui(em(16 + i), 'cantar', i + 1);
+  for (let i = 0; i < 12; i++) {
+    // clique também enquanto canta, como numa gravação de verdade (fraco para não virar nota)
+    tocarClique(em(12 + i), i % 4 === 0, false);
+    if (i >= 4) Tone.getDraw().schedule(() => piscarTela(i % 4 === 0), em(12 + i));
+    ui(em(12 + i), i < 4 ? 'prepare' : 'cantar', i < 4 ? 4 - i : i - 3);
   }
   gravador.iniciar();
-  const fim = tCantar + 8 * bat + 0.7;
+  const tIni = t0 - 0.2;
+  const fim = em(24) + 0.7;
   await new Promise((r) => setTimeout(r, (fim - Tone.now() + 0.2) * 1000));
   fase('analisando');
-  const audio = gravador.parar(tCantar - 0.3, fim);
+  const tudo = gravador.parar(tIni, fim);
   piano.dispose();
   const sr = gravador.sampleRate;
+  const trecho = (a: number, b: number) => tudo.subarray(Math.max(0, Math.round((a - tIni) * sr)), Math.round((b - tIni) * sr));
+
+  // 1) atraso do aparelho: o piano saindo pelo alto-falante e voltando pelo microfone
+  const tOuvir = em(4) - 0.3;
+  const ouvido = avaliar(
+    FRASE.map((g, i) => ({ pitch: base + g, inicio: 0.3 + i * bat })),
+    (await detectarMelodia(trecho(tOuvir, em(12)), sr, 'yin')).notas,
+    bat,
+  );
+  const aparelhoMs = ouvido.acertos >= 5 ? Math.max(0, ouvido.atrasoMs) : null;
+
+  // 2) o canto
+  const tCantar = em(16);
+  const canto = trecho(tCantar - 0.3, fim);
   const esperadas = FRASE.map((g, i) => ({ pitch: base + g, inicio: 0.3 + i * bat }));
-  const rapido = avaliar(esperadas, (await detectarMelodia(audio, sr, 'yin')).notas, bat);
+  const rapido = avaliar(esperadas, (await detectarMelodia(canto, sr, 'yin')).notas, bat);
   let ia: Avaliacao | null = null;
+  const iaInfo: ResultadoTeste['iaInfo'] = { notas: 0, backend: '?', autoteste: null };
   try {
-    const d = await detectarMelodia(audio, sr, 'ia');
-    if (d.usado === 'ia') ia = avaliar(esperadas, d.notas, bat);
-  } catch {
-    /* IA indisponível: fica o rápido */
+    const bp = await import('../audio/basicpitch');
+    iaInfo.autoteste = await bp.verificarIA();
+    iaInfo.backend = bp.backendIA();
+    const d = await detectarMelodia(canto, sr, 'ia');
+    if (d.usado === 'ia') {
+      iaInfo.notas = d.notas.length;
+      ia = avaliar(esperadas, d.notas, bat);
+    }
+  } catch (e) {
+    iaInfo.erro = e instanceof Error ? e.message : String(e);
   }
   const melhor = ia && ia.acertos > rapido.acertos ? 'ia' : 'yin';
-  return { ia, rapido, melhor, audio, sampleRate: sr };
+  const a = melhor === 'ia' && ia ? ia : rapido;
+  const latenciaMs = aparelhoMs ?? gravador.latenciaEstimadaMs();
+  return { ia, rapido, melhor, aparelhoMs, latenciaMs, vozMs: a.acertos ? a.atrasoMs - latenciaMs : 0, iaInfo, audio: tudo, sampleRate: sr };
 }

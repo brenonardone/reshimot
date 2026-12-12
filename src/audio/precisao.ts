@@ -25,7 +25,7 @@ export interface Avaliacao {
   /** Notas detectadas que não correspondem a nenhuma esperada. */
   extras: number;
   /** Por nota esperada: o que o app entendeu. */
-  notas: { esperada: number; entendida?: number; ok: boolean; desvioMs?: number }[];
+  notas: { esperada: number; entendida?: number; ok: boolean; desvioMs?: number; cents?: number }[];
 }
 
 /** Casa cada nota esperada com a detectada mais próxima no tempo (com um atraso comum a todas). */
@@ -72,8 +72,15 @@ export function avaliar(esperadas: NotaEsperada[], detectadas: NotaSeg[], batida
   const corr = corrigirAfinacao(detectadas.map((d) => ({ pitch: d.pitch, dur: d.fim - d.inicio, start: d.inicio })));
   const notas = pares.map(({ e, d }) => {
     if (!d) return { esperada: e.pitch, ok: false };
-    const entendida = Math.round(corr[detectadas.indexOf(d)]) - 12 * oitavas;
-    return { esperada: e.pitch, entendida, ok: entendida === e.pitch, desvioMs: Math.round((d.inicio - e.inicio - atraso) * 1000) };
+    const alt = corr[detectadas.indexOf(d)] - 12 * oitavas;
+    const entendida = Math.round(alt);
+    return {
+      esperada: e.pitch,
+      entendida,
+      ok: entendida === e.pitch,
+      desvioMs: Math.round((d.inicio - e.inicio - atraso) * 1000),
+      cents: Math.round((alt - e.pitch) * 100),
+    };
   });
   return {
     acertos: notas.filter((n) => n.ok).length,
