@@ -31,10 +31,12 @@ const SHOT = process.env.SHOT_DIR || '/tmp';
   r.cartoes = await p.locator('.cartao-prog').count();
   r.primeira = await p.locator('.cartao-prog').first().locator('.compassos-prog').innerText();
   await p.screenshot({ path: `${SHOT}/prog-topo.png` });
-  // clima
-  await p.getByRole('radio', { name: 'Tenso' }).click();
-  await p.waitForFunction(() => document.querySelector('.cartao-prog .selo')?.textContent === 'Tenso', null, { timeout: 3000 }).catch(() => {});
+  // artista: progressões dele primeiro e o jeito de tocar (BPM) dele
+  await p.getByRole('radio', { name: 'Miles Davis' }).click();
+  await p.waitForFunction(() => document.querySelector('.cartao-prog .selo')?.textContent === 'Miles Davis', null, { timeout: 3000 }).catch(() => {});
   r.climaPrimeira = await p.locator('.cartao-prog .selo').first().innerText();
+  r.bpmArtista = await p.getByRole('spinbutton', { name: 'BPM' }).inputValue();
+  await p.screenshot({ path: `${SHOT}/prog-artista.png` });
   // tocar / tom / inversão
   const card = p.locator('.cartao-prog').first();
   await card.getByRole('button', { name: '▶ Tocar' }).click();
@@ -80,8 +82,8 @@ const SHOT = process.env.SHOT_DIR || '/tmp';
 
   console.log(JSON.stringify({ ...r, errs }, null, 1));
   const ok =
-    r.cartoes >= 6 && r.notas.includes('Ebm7(#5)') && r.notas.includes('Eb · Gb · B · Db') && r.climaPrimeira === 'Tenso' && r.agora === 1 && r.tom[0] !== r.tom[1] &&
-    r.midProg.faixas === 1 && r.midProg.bpm === 100 && r.midProg.marcadores.length >= 4 && r.gerarOutraMudou && r.arpAgora === 1 &&
+    r.cartoes >= 6 && r.notas.includes('Ebm7(#5)') && r.notas.includes('Eb · Gb · B · Db') && r.climaPrimeira === 'Miles Davis' && r.bpmArtista === '132' && r.agora === 1 && r.tom[0] !== r.tom[1] &&
+    r.midProg.faixas === 1 && r.midProg.bpm === 132 && r.midProg.marcadores.length >= 4 && r.gerarOutraMudou && r.arpAgora === 1 &&
     r.midArp.canais.join() === '0,1' && r.midArp.notas[1] === 64 && r.estudio.length === 2 && r.midEstudio[1] === r.midArp.notas[1] && !errs.length;
   await b.close();
   process.exit(ok ? 0 : 1);

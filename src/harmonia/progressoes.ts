@@ -1,21 +1,38 @@
 /**
- * Progressões de 4 compassos (jazz) por clima. Dado um acorde, acha os lugares das
+ * Progressões de 4 compassos no estilo de artistas de jazz, bossa e smooth jazz. Dado um acorde, acha os lugares das
  * progressões-modelo onde ele cabe (como ii, V, I, vi…) e calcula o tom.
  */
 import { prng } from '../audio/dsp';
 import { familia, grafar, lerCifra, lerNota, nomeCifra, BEMOIS, SUSTENIDOS, type Cifra } from './cifra';
 
-export type Clima = 'alegre' | 'triste' | 'melancolico' | 'tenso' | 'suave' | 'resolvido';
+export type Genero = 'Jazz' | 'Bossa' | 'Smooth jazz';
 
-export const CLIMAS: [Clima, string][] = [
-  ['alegre', 'Alegre'],
-  ['triste', 'Triste'],
-  ['melancolico', 'Melancólico'],
-  ['tenso', 'Tenso'],
-  ['suave', 'Suave/bossa'],
-  ['resolvido', 'Resolvido'],
+export interface Estilo {
+  id: string;
+  nome: string;
+  genero: Genero;
+  /** Características, em uma linha. */
+  descricao: string;
+  /** Jeito de tocar: aplicado ao escolher o artista (dá para mudar depois). */
+  feel: { bpm: number; swing: number; ritmo: 'longo' | 'charleston' | 'bossa'; som: 'piano' | 'piano-eletrico' };
+}
+
+export const ESTILOS: Estilo[] = [
+  { id: 'coltrane', nome: 'John Coltrane', genero: 'Jazz', descricao: 'Ciclos de terças maiores (Giant Steps), ii–V em cadeia e vamps modais.', feel: { bpm: 200, swing: 62, ritmo: 'charleston', som: 'piano' } },
+  { id: 'evans', nome: 'Bill Evans', genero: 'Jazz', descricao: 'Lírico: dominantes secundárias, iv menor emprestado e linhas cromáticas.', feel: { bpm: 76, swing: 58, ritmo: 'longo', som: 'piano' } },
+  { id: 'miles', nome: 'Miles Davis', genero: 'Jazz', descricao: 'Modal (So What), ii–V descendo em tons (Tune Up) e cor espanhola.', feel: { bpm: 132, swing: 62, ritmo: 'longo', som: 'piano' } },
+  { id: 'monk', nome: 'Thelonious Monk', genero: 'Jazz', descricao: 'Dominantes cromáticas e trítonos por toda parte; ângulos inesperados.', feel: { bpm: 112, swing: 64, ritmo: 'charleston', som: 'piano' } },
+  { id: 'parker', nome: 'Charlie Parker', genero: 'Jazz', descricao: 'Bebop: ii–V rápidos, turnarounds e cadências descendentes.', feel: { bpm: 210, swing: 64, ritmo: 'charleston', som: 'piano' } },
+  { id: 'ellington', nome: 'Duke Ellington', genero: 'Jazz', descricao: 'Swing clássico: ii–V subindo, II7(#11) e passagens com diminutos.', feel: { bpm: 140, swing: 64, ritmo: 'charleston', som: 'piano' } },
+  { id: 'chet', nome: 'Chet Baker', genero: 'Jazz', descricao: 'Baladas em menor: clichê descendente e ii–V menor.', feel: { bpm: 68, swing: 58, ritmo: 'longo', som: 'piano' } },
+  { id: 'herbie', nome: 'Herbie Hancock', genero: 'Jazz', descricao: 'Acordes sus (Maiden Voyage), vamps dóricos e funk-jazz.', feel: { bpm: 112, swing: 54, ritmo: 'longo', som: 'piano-eletrico' } },
+  { id: 'jobim', nome: 'Tom Jobim', genero: 'Bossa', descricao: 'Bossa nova: II7 de passagem, diminutos e iv menor que voltam ao maior.', feel: { bpm: 128, swing: 50, ritmo: 'bossa', som: 'piano' } },
+  { id: 'benson', nome: 'George Benson', genero: 'Smooth jazz', descricao: 'Groove suave: IVmaj7–iii–ii com V sus, sem tensão forte.', feel: { bpm: 96, swing: 54, ritmo: 'longo', som: 'piano-eletrico' } },
+  { id: 'grover', nome: 'Grover Washington Jr.', genero: 'Smooth jazz', descricao: 'Menor com bVImaj7 e V7(#9) (Just the Two of Us).', feel: { bpm: 92, swing: 54, ritmo: 'longo', som: 'piano-eletrico' } },
+  { id: 'bobjames', nome: 'Bob James', genero: 'Smooth jazz', descricao: 'Empréstimos (bVI–bVII–I) e cadências abertas com sus.', feel: { bpm: 98, swing: 52, ritmo: 'longo', som: 'piano-eletrico' } },
 ];
-export const nomeClima = (c: Clima) => CLIMAS.find((x) => x[0] === c)![1];
+export const GENEROS: Genero[] = ['Jazz', 'Bossa', 'Smooth jazz'];
+export const estiloDe = (id: string) => ESTILOS.find((x) => x.id === id) ?? ESTILOS[0];
 
 interface Slot {
   /** Grau como aparece na tela (ii7, V7, subV7, iiø7…). */
@@ -31,7 +48,8 @@ interface Slot {
 interface Modelo {
   nome: string;
   modo: 'maior' | 'menor';
-  climas: Clima[];
+  /** Artistas em cujo estilo a progressão é típica (o 1º é o principal). */
+  estilos: string[];
   /** 4 compassos; cada um com 1 ou 2 acordes. */
   compassos: Slot[][];
 }
@@ -53,32 +71,63 @@ function S(grau: string, q: string): Slot {
 
 /** Modelos (modo maior usa a escala maior como referência dos graus; no menor: i, iiø, bIII, iv, V, bVI, bVII). */
 export const MODELOS: Modelo[] = [
-  { nome: 'ii–V–I', modo: 'maior', climas: ['resolvido', 'alegre'], compassos: [[S('ii7', 'm7')], [S('V7', '7')], [S('Imaj7', 'maj7')], [S('Imaj7', 'maj7')]] },
-  { nome: 'Turnaround I–vi–ii–V', modo: 'maior', climas: ['alegre', 'resolvido'], compassos: [[S('Imaj7', 'maj7')], [S('vi7', 'm7')], [S('ii7', 'm7')], [S('V7', '7')]] },
-  { nome: 'iii–VI7–ii–V (dominantes secundárias)', modo: 'maior', climas: ['alegre', 'tenso'], compassos: [[S('iii7', 'm7')], [S('VI7', '7')], [S('ii7', 'm7')], [S('V7', '7')]] },
-  { nome: 'Substituição de trítono', modo: 'maior', climas: ['tenso', 'resolvido'], compassos: [[S('ii7', 'm7')], [S('subV7', '7')], [S('Imaj7', 'maj7')], [S('Imaj7', 'maj7')]] },
-  { nome: 'Empréstimo modal (iv menor)', modo: 'maior', climas: ['melancolico', 'suave'], compassos: [[S('Imaj7', 'maj7')], [S('IVmaj7', 'maj7')], [S('iv6', 'm6')], [S('Imaj7', 'maj7')]] },
-  { nome: 'Backdoor (iv7–bVII7–I)', modo: 'maior', climas: ['melancolico', 'resolvido'], compassos: [[S('Imaj7', 'maj7')], [S('iv7', 'm7')], [S('bVII7', '7')], [S('Imaj7', 'maj7')]] },
-  { nome: 'Bossa (I–II7–ii–subV)', modo: 'maior', climas: ['suave', 'alegre'], compassos: [[S('Imaj7', 'maj7')], [S('II7', '7')], [S('ii7', 'm7')], [S('subV7', '7')]] },
+  // ── Charlie Parker / bebop
+  { nome: 'ii–V–I', modo: 'maior', estilos: ['parker', 'evans'], compassos: [[S('ii7', 'm7')], [S('V7', '7')], [S('Imaj7', 'maj7')], [S('Imaj7', 'maj7')]] },
+  { nome: 'Turnaround I–vi–ii–V (rhythm changes)', modo: 'maior', estilos: ['parker', 'ellington'], compassos: [[S('Imaj7', 'maj7')], [S('vi7', 'm7')], [S('ii7', 'm7')], [S('V7', '7')]] },
   {
     nome: 'Cadência descendente (ciclo de quintas)',
     modo: 'maior',
-    climas: ['melancolico', 'resolvido'],
+    estilos: ['parker', 'evans'],
     compassos: [[S('Imaj7', 'maj7')], [S('viiø7', 'm7b5'), S('III7', '7')], [S('vi7', 'm7'), S('II7', '7')], [S('ii7', 'm7'), S('V7', '7')]],
   },
-  { nome: 'I–#i°–ii–V (cromático)', modo: 'maior', climas: ['alegre', 'tenso'], compassos: [[S('Imaj7', 'maj7')], [S('#io7', 'dim7')], [S('ii7', 'm7')], [S('V7', '7')]] },
-  { nome: 'iii–biii°–ii–V (cromático descendente)', modo: 'maior', climas: ['melancolico', 'tenso'], compassos: [[S('iii7', 'm7')], [S('biiio7', 'dim7')], [S('ii7', 'm7')], [S('V7', '7')]] },
-  { nome: 'Turnaround com trítonos', modo: 'maior', climas: ['tenso', 'alegre'], compassos: [[S('I6', '6')], [S('bIII7', '7')], [S('ii7', 'm7')], [S('subV7', '7')]] },
-  { nome: 'I–IV–iii–vi (suave)', modo: 'maior', climas: ['suave', 'melancolico'], compassos: [[S('Imaj7', 'maj7')], [S('IVmaj7', 'maj7')], [S('iii7', 'm7')], [S('vi7', 'm7')]] },
-  { nome: 'bVI–bVII–I (empréstimo)', modo: 'maior', climas: ['alegre', 'resolvido'], compassos: [[S('Imaj7', 'maj7')], [S('bVImaj7', 'maj7')], [S('bVII7', '7')], [S('Imaj7', 'maj7')]] },
-  { nome: 'ii–V menor', modo: 'menor', climas: ['triste', 'tenso'], compassos: [[S('iiø7', 'm7b5')], [S('V7', '7(b9)')], [S('i7', 'm7')], [S('i6', 'm6')]] },
-  { nome: 'i–iv–iiø–V menor', modo: 'menor', climas: ['triste', 'resolvido'], compassos: [[S('i7', 'm7')], [S('iv7', 'm7')], [S('iiø7', 'm7b5')], [S('V7', '7(b9)')]] },
-  { nome: 'Clichê menor (linha descendente)', modo: 'menor', climas: ['melancolico', 'triste'], compassos: [[S('i', 'm')], [S('i(maj7)', 'm(maj7)')], [S('i7', 'm7')], [S('i6', 'm6')]] },
-  { nome: 'Cadência andaluza (jazz)', modo: 'menor', climas: ['tenso', 'melancolico'], compassos: [[S('i7', 'm7')], [S('bVII7', '7')], [S('bVImaj7', 'maj7')], [S('V7', '7alt')]] },
-  { nome: 'Trítono no menor', modo: 'menor', climas: ['tenso', 'triste'], compassos: [[S('iiø7', 'm7b5')], [S('subV7', '7')], [S('i7', 'm7')], [S('i7', 'm7')]] },
-  { nome: 'Vamp dórico (i7–IV7)', modo: 'menor', climas: ['suave', 'melancolico'], compassos: [[S('i7', 'm7')], [S('IV7', '7')], [S('i7', 'm7')], [S('IV7', '7')]] },
-  { nome: 'Menor que resolve no maior', modo: 'menor', climas: ['resolvido', 'alegre'], compassos: [[S('i7', 'm7')], [S('iv7', 'm7')], [S('V7', '7')], [S('Imaj7', 'maj7')]] },
-  { nome: 'i–bVI–iiø–V', modo: 'menor', climas: ['triste', 'melancolico'], compassos: [[S('i7', 'm7')], [S('bVImaj7', 'maj7')], [S('iiø7', 'm7b5'), S('V7', '7(#5)')], [S('i7', 'm7')]] },
+  { nome: 'Blues for Alice (ii–V em cadeia)', modo: 'maior', estilos: ['parker'], compassos: [[S('Imaj7', 'maj7')], [S('viiø7', 'm7b5'), S('III7', '7(b9)')], [S('vi7', 'm7'), S('II7', '7')], [S('v7', 'm7'), S('I7', '7')]] },
+  // ── John Coltrane
+  { nome: 'Giant Steps (ciclo de terças)', modo: 'maior', estilos: ['coltrane'], compassos: [[S('Imaj7', 'maj7'), S('bIII7', '7')], [S('bVImaj7', 'maj7'), S('VII7', '7')], [S('IIImaj7', 'maj7')], [S('bvii7', 'm7'), S('bIII7', '7')]] },
+  { nome: 'Coltrane changes (ii–V–I por terças)', modo: 'maior', estilos: ['coltrane'], compassos: [[S('ii7', 'm7'), S('bIII7', '7')], [S('bVImaj7', 'maj7'), S('VII7', '7')], [S('IIImaj7', 'maj7'), S('V7', '7')], [S('Imaj7', 'maj7')]] },
+  { nome: 'Impressions (dórico, meio tom acima)', modo: 'menor', estilos: ['coltrane', 'miles'], compassos: [[S('i7', 'm7')], [S('i7', 'm7')], [S('bii7', 'm7')], [S('bii7', 'm7')]] },
+  // ── Miles Davis
+  { nome: 'So What (modal)', modo: 'menor', estilos: ['miles'], compassos: [[S('i7', 'm7')], [S('i7', 'm7')], [S('i7', 'm7')], [S('bii7', 'm7')]] },
+  { nome: 'Tune Up (ii–V–I descendo em tons)', modo: 'maior', estilos: ['miles'], compassos: [[S('iii7', 'm7'), S('VI7', '7')], [S('IImaj7', 'maj7')], [S('ii7', 'm7'), S('V7', '7')], [S('Imaj7', 'maj7')]] },
+  { nome: 'Cadência andaluza (Sketches of Spain)', modo: 'menor', estilos: ['miles'], compassos: [[S('i7', 'm7')], [S('bVII7', '7')], [S('bVImaj7', 'maj7')], [S('V7', '7alt')]] },
+  { nome: 'Solar (menor que vira maior)', modo: 'menor', estilos: ['miles'], compassos: [[S('i(maj7)', 'm(maj7)')], [S('v7', 'm7'), S('I7', '7')], [S('IVmaj7', 'maj7')], [S('iv7', 'm7'), S('bVII7', '7')]] },
+  // ── Thelonious Monk
+  { nome: 'Well You Needn\'t (dominante cromática)', modo: 'maior', estilos: ['monk'], compassos: [[S('I7', '7'), S('bII7', '7')], [S('I7', '7'), S('bII7', '7')], [S('ii7', 'm7'), S('subV7', '7')], [S('I6', '6')]] },
+  { nome: '\'Round Midnight (menor)', modo: 'menor', estilos: ['monk'], compassos: [[S('i', 'm'), S('viø7', 'm7b5')], [S('iiø7', 'm7b5'), S('V7', '7(b9)')], [S('i7', 'm7'), S('IV7', '7')], [S('v7', 'm7'), S('I7', '7')]] },
+  { nome: 'Substituição de trítono', modo: 'maior', estilos: ['monk', 'parker'], compassos: [[S('ii7', 'm7')], [S('subV7', '7')], [S('Imaj7', 'maj7')], [S('Imaj7', 'maj7')]] },
+  { nome: 'Turnaround com trítonos', modo: 'maior', estilos: ['monk', 'coltrane'], compassos: [[S('I6', '6')], [S('bIII7', '7')], [S('ii7', 'm7')], [S('subV7', '7')]] },
+  { nome: 'Trítono no menor', modo: 'menor', estilos: ['monk'], compassos: [[S('iiø7', 'm7b5')], [S('subV7', '7')], [S('i7', 'm7')], [S('i7', 'm7')]] },
+  // ── Duke Ellington
+  { nome: 'Satin Doll (ii–V subindo)', modo: 'maior', estilos: ['ellington'], compassos: [[S('ii7', 'm7'), S('V7', '7')], [S('iii7', 'm7'), S('VI7', '7')], [S('vi7', 'm7'), S('II7', '7')], [S('bvi7', 'm7'), S('subV7', '7')]] },
+  { nome: 'A Train (II7 com #11)', modo: 'maior', estilos: ['ellington'], compassos: [[S('I6', '6')], [S('II7', '7(#11)')], [S('ii7', 'm7'), S('V7', '7')], [S('I6', '6')]] },
+  { nome: 'I–#i°–ii–V (cromático)', modo: 'maior', estilos: ['ellington', 'parker'], compassos: [[S('Imaj7', 'maj7')], [S('#io7', 'dim7')], [S('ii7', 'm7')], [S('V7', '7')]] },
+  // ── Bill Evans
+  { nome: 'iii–VI7–ii–V (dominantes secundárias)', modo: 'maior', estilos: ['evans', 'parker'], compassos: [[S('iii7', 'm7')], [S('VI7', '7')], [S('ii7', 'm7')], [S('V7', '7')]] },
+  { nome: 'Waltz for Debby (I–VI7–ii–V)', modo: 'maior', estilos: ['evans'], compassos: [[S('Imaj7', 'maj7'), S('VI7', '7(b9)')], [S('ii7', 'm7'), S('V7', '7(b9)')], [S('iii7', 'm7'), S('VI7', '7')], [S('ii7', 'm7'), S('V7', '7')]] },
+  { nome: 'Blue in Green (menor)', modo: 'menor', estilos: ['evans', 'miles'], compassos: [[S('iv6', 'm6')], [S('V7', '7(#9)')], [S('i7', 'm7')], [S('V7', '7alt')]] },
+  { nome: 'Empréstimo modal (iv menor)', modo: 'maior', estilos: ['evans', 'bobjames'], compassos: [[S('Imaj7', 'maj7')], [S('IVmaj7', 'maj7')], [S('iv6', 'm6')], [S('Imaj7', 'maj7')]] },
+  { nome: 'Backdoor (iv7–bVII7–I)', modo: 'maior', estilos: ['evans', 'benson'], compassos: [[S('Imaj7', 'maj7')], [S('iv7', 'm7')], [S('bVII7', '7')], [S('Imaj7', 'maj7')]] },
+  { nome: 'iii–biii°–ii–V (cromático descendente)', modo: 'maior', estilos: ['evans'], compassos: [[S('iii7', 'm7')], [S('biiio7', 'dim7')], [S('ii7', 'm7')], [S('V7', '7')]] },
+  // ── Chet Baker
+  { nome: 'My Funny Valentine (clichê menor)', modo: 'menor', estilos: ['chet'], compassos: [[S('i', 'm')], [S('i(maj7)', 'm(maj7)')], [S('i7', 'm7')], [S('i6', 'm6')]] },
+  { nome: 'ii–V menor', modo: 'menor', estilos: ['chet', 'monk'], compassos: [[S('iiø7', 'm7b5')], [S('V7', '7(b9)')], [S('i7', 'm7')], [S('i6', 'm6')]] },
+  { nome: 'i–iv–iiø–V menor', modo: 'menor', estilos: ['chet'], compassos: [[S('i7', 'm7')], [S('iv7', 'm7')], [S('iiø7', 'm7b5')], [S('V7', '7(b9)')]] },
+  { nome: 'i–bVI–iiø–V', modo: 'menor', estilos: ['chet', 'evans'], compassos: [[S('i7', 'm7')], [S('bVImaj7', 'maj7')], [S('iiø7', 'm7b5'), S('V7', '7(#5)')], [S('i7', 'm7')]] },
+  // ── Herbie Hancock
+  { nome: 'Maiden Voyage (acordes sus)', modo: 'maior', estilos: ['herbie'], compassos: [[S('I7sus4', '7sus4')], [S('I7sus4', '7sus4')], [S('bIII7sus4', '7sus4')], [S('bIII7sus4', '7sus4')]] },
+  { nome: 'Cantaloupe Island (vamp)', modo: 'menor', estilos: ['herbie'], compassos: [[S('i7', 'm7')], [S('bVI7', '7')], [S('vi7', 'm7')], [S('i7', 'm7')]] },
+  { nome: 'Vamp dórico (i7–IV7)', modo: 'menor', estilos: ['herbie', 'grover'], compassos: [[S('i7', 'm7')], [S('IV7', '7')], [S('i7', 'm7')], [S('IV7', '7')]] },
+  // ── Tom Jobim
+  { nome: 'Garota de Ipanema (I–II7–ii–subV)', modo: 'maior', estilos: ['jobim'], compassos: [[S('Imaj7', 'maj7')], [S('II7', '7')], [S('ii7', 'm7')], [S('subV7', '7')]] },
+  { nome: 'Wave (diminuto e iv menor)', modo: 'maior', estilos: ['jobim'], compassos: [[S('Imaj7', 'maj7'), S('bVIo7', 'dim7')], [S('v7', 'm7'), S('I7', '7(b9)')], [S('IVmaj7', 'maj7'), S('iv6', 'm6')], [S('III7', '7'), S('VI7', '7(b9)')]] },
+  { nome: 'Corcovado (II7–bIII°)', modo: 'maior', estilos: ['jobim'], compassos: [[S('II7', '7')], [S('biiio7', 'dim7')], [S('ii7', 'm7')], [S('V7', '7')]] },
+  { nome: 'Menor que resolve no maior', modo: 'menor', estilos: ['jobim'], compassos: [[S('i7', 'm7')], [S('iv7', 'm7')], [S('V7', '7')], [S('Imaj7', 'maj7')]] },
+  // ── Smooth jazz
+  { nome: 'Breezin\' (IVmaj7–iii–ii–V sus)', modo: 'maior', estilos: ['benson'], compassos: [[S('IVmaj7', 'maj7')], [S('iii7', 'm7')], [S('ii7', 'm7'), S('V7sus4', '7sus4')], [S('Imaj7', 'maj7')]] },
+  { nome: 'I–IV–iii–vi (suave)', modo: 'maior', estilos: ['benson', 'bobjames'], compassos: [[S('Imaj7', 'maj7')], [S('IVmaj7', 'maj7')], [S('iii7', 'm7')], [S('vi7', 'm7')]] },
+  { nome: 'Just the Two of Us (bVImaj7–V7#9–i)', modo: 'menor', estilos: ['grover'], compassos: [[S('bVImaj7', 'maj7')], [S('V7', '7(#9)')], [S('i7', 'm7')], [S('bvii7', 'm7'), S('bIII7', '7')]] },
+  { nome: 'Winelight (ii–iii–IV–V sus)', modo: 'maior', estilos: ['grover', 'benson'], compassos: [[S('ii7', 'm7')], [S('iii7', 'm7')], [S('IVmaj7', 'maj7')], [S('V7sus4', '7sus4')]] },
+  { nome: 'bVI–bVII–I (empréstimo)', modo: 'maior', estilos: ['bobjames', 'grover'], compassos: [[S('Imaj7', 'maj7')], [S('bVImaj7', 'maj7')], [S('bVII7', '7')], [S('Imaj7', 'maj7')]] },
+  { nome: 'Turnaround suave (I–vi–IV–V sus)', modo: 'maior', estilos: ['bobjames'], compassos: [[S('Imaj7', 'maj7')], [S('vi7', 'm7')], [S('IVmaj7', 'maj7')], [S('V7sus4', '7sus4')]] },
 ];
 
 export interface AcordeProg {
@@ -98,7 +147,8 @@ export interface AcordeProg {
 export interface Progressao {
   id: string;
   titulo: string;
-  clima: Clima;
+  /** Artista (id em ESTILOS). */
+  estilo: string;
   modo: 'maior' | 'menor';
   tom: number;
   tomNome: string;
@@ -176,7 +226,7 @@ function construir(m: Modelo, iDestaque: number, c: Cifra, semente: number): Pro
   return {
     id: `pr${++contador}`,
     titulo: m.nome,
-    clima: m.climas[0],
+    estilo: m.estilos[0],
     modo: m.modo,
     tom,
     tomNome: `${tonica} ${m.modo}`,
@@ -187,9 +237,10 @@ function construir(m: Modelo, iDestaque: number, c: Cifra, semente: number): Pro
 
 /**
  * Gera de 6 a 8 progressões de 4 compassos em que o acorde aparece.
- * `clima` filtra (com prioridade; se faltar, completa com outros climas). `semente` > 0 traz variações.
+ * `estilo` (artista) vem primeiro; se ele não tiver progressões para esse tipo de acorde,
+ * completa com as de outros artistas. `semente` > 0 traz variações.
  */
-export function gerarProgressoes(c: Cifra, clima: Clima | null = null, semente = 0, max = 8, min = 6): Progressao[] {
+export function gerarProgressoes(c: Cifra, estilo: string | null = null, semente = 0, max = 8, min = 6): Progressao[] {
   const fam = familia(c);
   const rnd = prng(semente * 7919 + 17);
   const cands: { m: Modelo; i: number; nota: number }[] = [];
@@ -200,7 +251,7 @@ export function gerarProgressoes(c: Cifra, clima: Clima | null = null, semente =
       if (familia(sq) !== fam) return;
       // lugares que pedem uma qualidade exata (linha do clichê menor)
       if (sq.base === 'm(maj7)' && c.base !== 'm(maj7)') return;
-      const combina = clima && m.climas.includes(clima) ? 2 : 0;
+      const combina = estilo && m.estilos.includes(estilo) ? 2 : 0;
       cands.push({ m, i, nota: combina + (semente ? rnd() : 1 - MODELOS.indexOf(m) / 100) });
     });
   }
@@ -211,7 +262,7 @@ export function gerarProgressoes(c: Cifra, clima: Clima | null = null, semente =
   const chave = (p: Progressao) => p.acordes.map((a) => a.nome).join(' ');
   const tentar = (x: (typeof cands)[number], s: number) => {
     const p = construir(x.m, x.i, c, s);
-    if (clima && x.m.climas.includes(clima)) p.clima = clima;
+    if (estilo && x.m.estilos.includes(estilo)) p.estilo = estilo;
     const k = chave(p);
     if (vistos.has(k)) return false;
     vistos.add(k);
@@ -219,11 +270,19 @@ export function gerarProgressoes(c: Cifra, clima: Clima | null = null, semente =
     usados.add(x.m);
     return true;
   };
-  // 1º: um por modelo
-  for (const x of cands) {
-    if (out.length >= max) break;
-    if (usados.has(x.m)) continue;
-    tentar(x, semente);
+  // 1º: as do artista escolhido; depois um modelo de cada artista (variedade); depois o resto
+  const artistas = new Set<string>();
+  const passos: ((x: (typeof cands)[number]) => boolean)[] = [
+    (x) => !!estilo && x.m.estilos.includes(estilo),
+    (x) => !artistas.has(x.m.estilos[0]),
+    () => true,
+  ];
+  for (const ok of passos) {
+    for (const x of cands) {
+      if (out.length >= max) break;
+      if (usados.has(x.m) || !ok(x)) continue;
+      if (tentar(x, semente)) artistas.add(x.m.estilos[0]);
+    }
   }
   // poucos modelos para esse tipo de acorde: completa com variações
   for (let extra = 1; out.length < min && extra <= 6; extra++) for (const x of cands) if (out.length < min) tentar(x, semente * 13 + extra);

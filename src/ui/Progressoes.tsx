@@ -1,9 +1,10 @@
-/** Aba Progressões: acorde → progressões de jazz por clima, com tom, inversão, BPM e swing. */
+/** Aba Progressões: acorde → progressões no estilo de cada artista, com tom, inversão, BPM e swing. */
 import { useEffect } from 'preact/hooks';
 import { nomeCifra } from '../harmonia/cifra';
 import { gerar, getH, progressaoVista, setH, setArp, useH } from '../harmonia/estado';
 import { alternarLoop, arquivoMidiDe, montarProgressao, projetoDe } from '../harmonia/montar';
-import { CLIMAS, nomeClima, type Progressao } from '../harmonia/progressoes';
+import { ESTILOS, GENEROS, estiloDe, type Estilo, type Progressao } from '../harmonia/progressoes';
+import { RITMOS, SONS } from '../harmonia/midi';
 import { numInversoes } from '../harmonia/voicing';
 import { set } from '../store/store';
 import { baixarMidiHarmonia, ControlesTempo, EntradaAcorde, levarParaEstudio, usePosicao } from './Harmonia';
@@ -11,13 +12,16 @@ import { baixarMidiHarmonia, ControlesTempo, EntradaAcorde, levarParaEstudio, us
 export function Progressoes() {
   const acorde = useH((e) => e.acorde);
   const nome = acorde ? nomeCifra(acorde) : '';
-  const clima = useH((e) => e.clima);
+  const estilo = useH((e) => e.estilo);
   const progs = useH((e) => e.progressoes);
   const semente = useH((e) => e.semente);
-  // acorde ou clima mudou: gera de novo (mesma semente)
+  // acorde ou artista mudou: gera de novo (mesma semente)
   useEffect(() => {
     if (acorde) gerar(getH().semente);
-  }, [nome, clima]);
+  }, [nome, estilo]);
+  const escolher = (x: Estilo | null) => (x ? setH({ estilo: x.id, ...x.feel }) : setH({ estilo: null }));
+  const atual = estilo ? estiloDe(estilo) : null;
+  const doArtista = atual ? progs.filter((p) => p.estilo === atual.id).length : 0;
   return (
     <main class="tela harmonia">
       <header class="topo">
@@ -25,16 +29,40 @@ export function Progressoes() {
       </header>
       <EntradaAcorde />
       <section class="painel">
-        <div class="chips quebra" role="radiogroup" aria-label="Clima">
-          <button role="radio" aria-checked={!clima} class={`chip ${!clima ? 'on' : ''}`} onClick={() => setH({ clima: null })}>
-            Todos
-          </button>
-          {CLIMAS.map(([id, rot]) => (
-            <button role="radio" aria-checked={clima === id} class={`chip ${clima === id ? 'on' : ''}`} onClick={() => setH({ clima: id })}>
-              {rot}
+        <div role="radiogroup" aria-label="Estilo" class="estilos">
+          <div class="chips quebra">
+            <button role="radio" aria-checked={!estilo} class={`chip ${!estilo ? 'on' : ''}`} onClick={() => escolher(null)}>
+              Todos
             </button>
+          </div>
+          {GENEROS.map((g) => (
+            <div class="grupo-estilo">
+              <small>{g}</small>
+              <div class="chips quebra">
+                {ESTILOS.filter((x) => x.genero === g).map((x) => (
+                  <button role="radio" aria-checked={estilo === x.id} class={`chip ${estilo === x.id ? 'on' : ''}`} onClick={() => escolher(x)}>
+                    {x.nome}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
+        {atual && (
+          <p class="dica descricao-estilo">
+            <b>{atual.nome}:</b> {atual.descricao}
+            <br />
+            Jeito de tocar: {atual.feel.bpm} BPM · swing {atual.feel.swing}% · {RITMOS.find((r) => r[0] === atual.feel.ritmo)?.[1]} · {SONS.find((r) => r[0] === atual.feel.som)?.[1]}
+            {acorde && progs.length > 0 && doArtista < progs.length && (
+              <>
+                <br />
+                {doArtista
+                  ? `${doArtista} no estilo dele para ${nome}; as outras são de outros artistas.`
+                  : `${atual.nome} não tem progressão típica com ${nome}; mostrando de outros artistas.`}
+              </>
+            )}
+          </p>
+        )}
       </section>
       <ControlesTempo ritmo />
       <button class="acao grande" disabled={!acorde} onClick={() => gerar(semente + 1)}>
@@ -61,7 +89,7 @@ function Cartao({ p }: { p: Progressao }) {
   return (
     <article class={`painel cartao-prog ${tocando ? 'tocando' : ''}`}>
       <div class="cartao-topo">
-        <span class={`selo clima-${v.clima}`}>{nomeClima(v.clima)}</span>
+        <span class={`selo genero-${estiloDe(v.estilo).genero.replace(' ', '-').toLowerCase()}`}>{estiloDe(v.estilo).nome}</span>
         <span class="tom">
           Tom: <b>{v.tomNome}</b>
         </span>

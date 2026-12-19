@@ -2,14 +2,15 @@
 import { createStore } from 'zustand/vanilla';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lerCifra, type Cifra } from './cifra';
-import { gerarProgressoes, transporProgressao, type Clima, type Progressao } from './progressoes';
+import { gerarProgressoes, transporProgressao, type Progressao } from './progressoes';
 import type { Divisao, Padrao } from './arpejador';
 import type { Ritmo, Som } from './midi';
 
 export interface EstadoHarmonia {
   texto: string;
   acorde: Cifra | null;
-  clima: Clima | null;
+  /** Artista escolhido (id em ESTILOS) ou null = todos. */
+  estilo: string | null;
   semente: number;
   progressoes: Progressao[];
   /** Por progressão: semitons de transposição e inversão do 1º acorde. */
@@ -37,12 +38,12 @@ export interface EstadoHarmonia {
 }
 
 const CHAVE = 'reshimot:harmonia';
-const GUARDAR = ['texto', 'clima', 'bpm', 'swing', 'som', 'ritmo', 'somInterno', 'arp'] as const;
+const GUARDAR = ['texto', 'estilo', 'bpm', 'swing', 'som', 'ritmo', 'somInterno', 'arp'] as const;
 
 const padrao: EstadoHarmonia = {
   texto: 'Dm7',
   acorde: lerCifra('Dm7'),
-  clima: null,
+  estilo: null,
   semente: 0,
   progressoes: [],
   ajustes: {},
@@ -91,11 +92,11 @@ export function useH<T>(sel: (e: EstadoHarmonia) => T): T {
   return sel(harmonia.getState());
 }
 
-/** Gera as progressões para o acorde e o clima atuais. */
+/** Gera as progressões para o acorde e o artista atuais. */
 export function gerar(semente = getH().semente) {
-  const { acorde, clima } = getH();
+  const { acorde, estilo } = getH();
   if (!acorde) return setH({ progressoes: [], semente });
-  setH({ progressoes: gerarProgressoes(acorde, clima, semente), semente, ajustes: {} });
+  setH({ progressoes: gerarProgressoes(acorde, estilo, semente), semente, ajustes: {} });
 }
 
 /** A progressão como está na tela (com o tom trocado). */

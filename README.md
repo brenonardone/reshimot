@@ -88,15 +88,22 @@ O app normaliza para um formato único — **raiz + qualidade + (alterações) /
 
 Convenções: `7M`/`7+`/`Δ` = sétima maior; `7m` = m7; `5+`/`9-`/`11+` = #5/b9/#11; `ø` = m7b5; `°` = dim.
 
-### Progressões por clima
-Escolha o clima (alegre, triste, melancólico, tenso, suave/bossa, resolvido). O app procura o acorde
-em ~20 progressões de jazz de 4 compassos (ii–V–I, turnaround I–vi–ii–V, dominantes secundárias,
-substituição de trítono, empréstimo modal, backdoor, ciclo de quintas, ii–V menor, clichê menor…) e
-mostra de 6 a 8: cifra, graus, tom e clima. Exemplo para `Ebm7(#5)`:
+### Progressões por artista
+Escolha um artista e as progressões típicas dele vêm primeiro:
+
+- **Jazz:** John Coltrane, Bill Evans, Miles Davis, Thelonious Monk, Charlie Parker, Duke Ellington,
+  Chet Baker, Herbie Hancock
+- **Bossa:** Tom Jobim
+- **Smooth jazz:** George Benson, Grover Washington Jr., Bob James
+
+São ~40 progressões de 4 compassos (Giant Steps, So What, Tune Up, 'Round Midnight, Satin Doll,
+Blue in Green, My Funny Valentine, Maiden Voyage, Garota de Ipanema, Wave, Just the Two of Us…).
+O app acha onde o acorde cabe (como ii, V, I, vi…) e mostra de 6 a 8 com cifra, graus, tom e artista.
+Escolher o artista também aplica o jeito de tocar dele (BPM, swing, ritmo e som), que dá para mudar.
+Exemplo para `Cmaj7` com John Coltrane:
 
 ```
-Db maior · Resolvido   | Ebm7(#5) | Ab7  | Dbmaj7 | Dbmaj7 |   ii7  V7  Imaj7  Imaj7
-Bb maior · Melancólico | Bbmaj7 | Ebm7(#5) | Ab7 | Bbmaj7 |    Imaj7  iv7  bVII7  Imaj7
+C maior · Giant Steps | Cmaj7 Eb7 | Abmaj7 B7 | Emaj7 | Bbm7 Eb7 |   Imaj7 bIII7 bVImaj7 VII7 IIImaj7 bvii7 bIII7
 ```
 
 Em cada uma: **▶ Tocar** (loop), **Tom −/+**, **⟳ Inversão** (o 1º acorde muda de posição e os outros
@@ -206,7 +213,7 @@ src/
   engine/    player (Tone.Transport como relógio único), instruments (sintetizadores), sessao (gravação)
   store/     store (Zustand), model, db (Dexie/IndexedDB), audios
   harmonia/  cifra (leitura e normalização de cifras, notas), voicing (inversões, condução de vozes),
-             progressoes (modelos de jazz por clima), arpejador, midi (.mid, Estúdio, Web MIDI),
+             progressoes (modelos de jazz por artista), arpejador, midi (.mid, Estúdio, Web MIDI),
              tocador (loop com agendador próprio), montar, estado
   ui/        Estudio, BotaoGravar, Bpm, PianoRoll, Camadas, Loop, Groove, Instrumentos, Biblioteca, Ajustes,
              Progressoes, Arpejador, Harmonia (entrada de acorde e controles comuns)

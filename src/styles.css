@@ -346,3 +346,9 @@ body.travar-rolagem { overflow: hidden; }
 .acorde-prog.destaque b { color: var(--acento); text-shadow: 0 0 8px rgba(34, 224, 207, 0.5); }
 .compassos-prog.compacto .compasso { min-height: 44px; }
 .acoes-prog .acao { padding: 10px 6px; min-height: 48px; font-size: 14px; }
+.estilos { display: flex; flex-direction: column; gap: 8px; }
+.grupo-estilo small { display: block; color: var(--txt2); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin: 2px 0 4px; }
+.descricao-estilo { margin: 10px 0 0; line-height: 1.45; }
+.selo.genero-jazz { color: var(--acento); border-color: #1f5056; }
+.selo.genero-bossa { color: #ffd166; border-color: #6a5a2a; }
+.selo.genero-smooth-jazz { color: #c49bff; border-color: #48336b; }

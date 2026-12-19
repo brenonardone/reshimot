@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Midi } from '@tonejs/midi';
 import { lerCifra, nomesDasNotas, normalizar, familia } from '../src/harmonia/cifra';
-import { gerarProgressoes, transporProgressao, CLIMAS } from '../src/harmonia/progressoes';
+import { gerarProgressoes, transporProgressao, ESTILOS } from '../src/harmonia/progressoes';
 import { arpejar, sequencia } from '../src/harmonia/arpejador';
 import { conduzir } from '../src/harmonia/voicing';
 import { comoMidiNote, midiHarmonia, notasDosAcordes, projetoDaHarmonia } from '../src/harmonia/midi';
@@ -71,19 +71,34 @@ describe('progressões', () => {
     const iiVI = ps.find((p) => p.titulo === 'ii–V–I')!;
     expect(iiVI.tomNome).toBe('C maior');
     expect(iiVI.acordes.map((a) => a.nome)).toEqual(['Dm7', 'G7', 'Cmaj7', 'Cmaj7']);
-    const tri = gerarProgressoes(lerCifra('Cmaj7')!).find((p) => p.titulo === 'Substituição de trítono')!;
+    const tri = gerarProgressoes(lerCifra('Cmaj7')!, 'monk').find((p) => p.titulo === 'Substituição de trítono')!;
     expect(tri.acordes.map((a) => a.nome)).toEqual(['Dm7', 'Db7', 'Cmaj7', 'Cmaj7']);
   });
 
-  it('filtro de clima vem primeiro; "gerar outra" muda', () => {
-    const c = lerCifra('Cmaj7')!;
-    for (const [clima] of CLIMAS) {
-      const ps = gerarProgressoes(c, clima);
-      expect(ps[0].clima).toBe(clima);
+  it('o artista escolhido vem primeiro; "gerar outra" muda', () => {
+    // todo artista tem progressão típica para algum tipo de acorde comum
+    for (const e of ESTILOS) {
+      const achou = ['Cmaj7', 'Dm7', 'G7', 'Bm7b5'].some((x) => {
+        const ps = gerarProgressoes(lerCifra(x)!, e.id);
+        return ps.length >= 6 && ps[0].estilo === e.id;
+      });
+      expect(achou, e.nome).toBe(true);
     }
+    const c = lerCifra('Cmaj7')!;
+    expect(gerarProgressoes(c, 'coltrane')[0].titulo).toMatch(/Giant Steps|Coltrane/);
     const a = gerarProgressoes(c, null, 0).map((p) => p.acordes.map((x) => x.nome).join(' '));
     const b = gerarProgressoes(c, null, 5).map((p) => p.acordes.map((x) => x.nome).join(' '));
     expect(a).not.toEqual(b);
+  });
+
+  it('Coltrane: ciclo de terças a partir de Cmaj7', () => {
+    const p = gerarProgressoes(lerCifra('Cmaj7')!, 'coltrane').find((x) => x.titulo.startsWith('Giant Steps') && x.acordes[0].destaque)!;
+    expect(p.acordes.map((a) => a.nome)).toEqual(['Cmaj7', 'Eb7', 'Abmaj7', 'B7', 'Emaj7', 'Bbm7', 'Eb7']);
+  });
+
+  it('Jobim: Garota de Ipanema com Fmaj7 = Fmaj7 G7 Gm7 Gb7', () => {
+    const p = gerarProgressoes(lerCifra('Fmaj7')!, 'jobim').find((x) => x.titulo.startsWith('Garota'))!;
+    expect(p.acordes.map((a) => a.nome)).toEqual(['Fmaj7', 'G7', 'Gm7', 'Gb7']);
   });
 
   it('trocar o tom leva tudo junto', () => {
