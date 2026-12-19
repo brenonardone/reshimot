@@ -5,7 +5,7 @@ import type { ScaleId } from '../midi/types';
 import { usarLimiaresVoz } from '../midi/articulacao';
 
 export type Fase = 'pronto' | 'contagem' | 'gravando' | 'convertendo';
-export type Tela = 'estudio' | 'biblioteca' | 'ajustes';
+export type Tela = 'estudio' | 'progressoes' | 'arpejador' | 'biblioteca' | 'ajustes';
 
 export type Modal = { tipo: 'fones'; substituir?: string } | { tipo: 'latencia' } | { tipo: 'renomear' } | { tipo: 'ensinar' } | { tipo: 'tecnicas' } | { tipo: 'precisao' };
 

@@ -5,6 +5,8 @@ import { get, set, setAjustes, useEstado } from './store/store';
 import { Estudio, atalhoGravar } from './ui/Estudio';
 import { Biblioteca } from './ui/Biblioteca';
 import { Ajustes } from './ui/Ajustes';
+import { Progressoes } from './ui/Progressoes';
+import { Arpejador } from './ui/Arpejador';
 import type { Tela } from './store/store';
 import { ModalLatencia } from './ui/Loop';
 import { ModalEnsinar } from './ui/Bateria';
@@ -105,6 +107,8 @@ function AtalhoGravar() {
 
 const NAV: [Tela, string, string][] = [
   ['estudio', '🎙️', 'Estúdio'],
+  ['progressoes', '🎼', 'Progressões'],
+  ['arpejador', '🎹', 'Arpejador'],
   ['biblioteca', '📚', 'Biblioteca'],
   ['ajustes', '⚙️', 'Ajustes'],
 ];
@@ -132,6 +136,8 @@ export function App() {
   return (
     <>
       {tela === 'estudio' && <Estudio />}
+      {tela === 'progressoes' && <Progressoes />}
+      {tela === 'arpejador' && <Arpejador />}
       {tela === 'biblioteca' && <Biblioteca />}
       {tela === 'ajustes' && <Ajustes />}
       <Navegacao />

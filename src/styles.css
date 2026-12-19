@@ -299,3 +299,50 @@ body.travar-rolagem { overflow: hidden; }
 .recorte { display: flex; flex-direction: column; gap: 8px; }
 .recorte-compassos { display: flex; flex-wrap: wrap; gap: 8px; }
 .recorte-compassos .chip { min-width: 48px; min-height: 48px; font-size: 18px; font-weight: 700; }
+
+/* navegação com 5 abas */
+.nav button { min-width: 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ───── Progressões e Arpejador ───── */
+.harmonia .chips.quebra, .chips.quebra { flex-wrap: wrap; overflow: visible; }
+.linha-acorde { display: flex; gap: 8px; }
+.campo-cifra { flex: 1; min-width: 0; width: auto; font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+.ouvir-acorde { flex: 0 0 64px; font-size: 22px; }
+.notas-acorde b { color: var(--acento); font-size: 15px; }
+.teclado-acordes { display: flex; flex-direction: column; gap: 10px; }
+.teclas-raiz { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.tecla { min-height: 50px; border-radius: 12px; border: 1px solid var(--borda); background: var(--bg); font-size: 19px; font-weight: 700; }
+.tecla.on { border-color: var(--acento); background: #0f3a40; box-shadow: var(--brilho); }
+.chip.mini-chip { min-height: 40px; padding: 8px 12px; }
+.chip:disabled { opacity: 0.4; }
+
+.controles-tempo { gap: 10px; }
+.bpm-compacto { display: grid; grid-template-columns: 58px 1fr 58px; gap: 8px; align-items: stretch; }
+.bpm-compacto label { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--borda); border-radius: 12px; }
+.bpm-compacto input { width: 100%; background: none; border: none; text-align: center; font-size: 26px; font-weight: 800; color: var(--txt); padding: 2px 0 0; }
+.bpm-compacto small { color: var(--txt2); font-size: 10px; letter-spacing: 2px; padding-bottom: 4px; }
+.bpm-compacto .acao { font-size: 24px; padding: 0; }
+.saida-midi { display: flex; gap: 8px; flex-wrap: wrap; }
+.saida-midi select { flex: 1 1 180px; }
+
+.cartao-prog { gap: 8px; }
+.cartao-prog.tocando { border-color: var(--acento); box-shadow: var(--brilho); }
+.cartao-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; color: var(--txt2); }
+.cartao-topo .tom b { color: var(--txt); }
+.titulo-prog { color: var(--txt2); }
+.selo { border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; border: 1px solid var(--borda); background: var(--bg); }
+.selo.clima-alegre { color: #ffd166; border-color: #6a5a2a; }
+.selo.clima-triste { color: #8fb3ff; border-color: #2c3f6b; }
+.selo.clima-melancolico { color: #c49bff; border-color: #48336b; }
+.selo.clima-tenso { color: #ff7a98; border-color: #6b2a3c; }
+.selo.clima-suave { color: #2ee6a6; border-color: #1f5a48; }
+.selo.clima-resolvido { color: var(--acento); border-color: #1f5056; }
+.compassos-prog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.compassos-prog .compasso { display: flex; flex-direction: column; gap: 4px; padding: 6px 4px; border-radius: 10px; border-left: 2px solid var(--borda); background: var(--bg); min-height: 58px; justify-content: center; transition: background 0.1s; }
+.compassos-prog .compasso.agora { background: #0f3a40; border-left-color: var(--acento); }
+.acorde-prog { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.15; }
+.acorde-prog b { font-size: 14px; word-break: break-word; }
+.acorde-prog small { color: var(--txt2); font-size: 11px; }
+.acorde-prog.destaque b { color: var(--acento); text-shadow: 0 0 8px rgba(34, 224, 207, 0.5); }
+.compassos-prog.compacto .compasso { min-height: 44px; }
+.acoes-prog .acao { padding: 10px 6px; min-height: 48px; font-size: 14px; }

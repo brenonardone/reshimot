@@ -67,6 +67,55 @@ funciona offline depois da primeira visita.
 - **Compartilhar** o .mid pela Web Share API (WhatsApp, Drive, e-mail…).
 - Atalho do ícone **"Gravar agora"** (toque longo no ícone instalado) abre já gravando.
 
+## Progressões e Arpejador
+
+Duas abas na barra de baixo, para estudar harmonia e gerar acompanhamento sem gravar nada.
+
+### Entrada de acorde
+Digite a cifra do jeito que costuma escrever, ou monte no teclado (raiz, ♭/♮/♯, qualidade e extensões).
+O app normaliza para um formato único — **raiz + qualidade + (alterações) / baixo** — mostra as notas e toca:
+
+| Você digita | Vira | Notas |
+|---|---|---|
+| `Eb7m 5+`, `Ebm7#5`, `Ebm7(#5)`, `Eb-7(#5)` | `Ebm7(#5)` | Eb · Gb · B · Db |
+| `C7M`, `CM7`, `CΔ`, `C7+` | `Cmaj7` | C · E · G · B |
+| `G7 9-`, `G7(b9)` | `G7(b9)` | G · B · D · F · Ab |
+| `Bø`, `Bm7(b5)` | `Bm7b5` | B · D · F · A |
+| `B°7` | `Bdim7` | B · D · F · Ab |
+| `F7M(9)` | `Fmaj9` | F · A · C · E · G |
+| `C69` | `C6/9` | C · E · G · A · D |
+| `Bbmaj7/D` | `Bbmaj7/D` | Bb · D · F · A (baixo Ré) |
+
+Convenções: `7M`/`7+`/`Δ` = sétima maior; `7m` = m7; `5+`/`9-`/`11+` = #5/b9/#11; `ø` = m7b5; `°` = dim.
+
+### Progressões por clima
+Escolha o clima (alegre, triste, melancólico, tenso, suave/bossa, resolvido). O app procura o acorde
+em ~20 progressões de jazz de 4 compassos (ii–V–I, turnaround I–vi–ii–V, dominantes secundárias,
+substituição de trítono, empréstimo modal, backdoor, ciclo de quintas, ii–V menor, clichê menor…) e
+mostra de 6 a 8: cifra, graus, tom e clima. Exemplo para `Ebm7(#5)`:
+
+```
+Db maior · Resolvido   | Ebm7(#5) | Ab7  | Dbmaj7 | Dbmaj7 |   ii7  V7  Imaj7  Imaj7
+Bb maior · Melancólico | Bbmaj7 | Ebm7(#5) | Ab7 | Bbmaj7 |    Imaj7  iv7  bVII7  Imaj7
+```
+
+Em cada uma: **▶ Tocar** (loop), **Tom −/+**, **⟳ Inversão** (o 1º acorde muda de posição e os outros
+seguem com condução de vozes suave), **〰 Arpejar**, **⬇ .mid** e **➕ Estúdio**. BPM, swing, ritmo
+(sustentado, swing/Charleston, bossa) e som (Rhodes ou piano) valem na hora, sem parar. **🎲 Gerar outra**
+traz variações (tensões, outras progressões).
+
+### Arpejador
+Arpeja o acorde ou a progressão inteira, em loop. Padrões: subindo, descendo, sobe-desce, aleatório,
+1-3-5-7, 1-5-3-7 e notas repetidas. Controles: BPM, divisão (1/4, 1/8, 1/16, tercinas), oitavas (1–4),
+gate, swing e força (velocity); "acordes junto" opcional.
+
+### MIDI
+- **.mid**: acordes no **canal 1**, arpejo no **canal 2**, com o BPM escolhido e as cifras como marcadores.
+- **➕ Estúdio**: vira uma ideia nova, salva na Biblioteca, com as camadas "Acordes" e "Arpejo" — no mesmo
+  formato das gravações (dá para editar no piano roll, trocar instrumento, swing etc.).
+- **Instrumento externo (Web MIDI)**: "Enviar para instrumento MIDI externo" lista as saídas (Chrome/Android
+  e computador; o Safari do iPhone não tem Web MIDI). Dá para tocar só pelo MIDI ou junto com o som do app.
+
 ## Rodar no computador
 
 Requer Node 20+.
@@ -87,7 +136,7 @@ Testes no navegador (Chromium com microfone falso tocando um .wav de `/amostras`
 
 ```bash
 npm run build && npx vite preview --port 4173
-node tests/e2e/smoke.cjs 01-escala-do-maior yin   # outro terminal; também: camadas.cjs, biblioteca.cjs, edicao.cjs, tomadas.cjs, recorte.cjs
+node tests/e2e/smoke.cjs 01-escala-do-maior yin   # outro terminal; também: camadas.cjs, biblioteca.cjs, edicao.cjs, tomadas.cjs, recorte.cjs, harmonia.cjs
 ```
 
 ## Amostras e testes de precisão
@@ -156,7 +205,11 @@ src/
   profiles/  piano.json, pad.json, baixo.json, guitarra.json, sopros.json, bateria.json
   engine/    player (Tone.Transport como relógio único), instruments (sintetizadores), sessao (gravação)
   store/     store (Zustand), model, db (Dexie/IndexedDB), audios
-  ui/        Estudio, BotaoGravar, Bpm, PianoRoll, Camadas, Loop, Groove, Instrumentos, Biblioteca, Ajustes
+  harmonia/  cifra (leitura e normalização de cifras, notas), voicing (inversões, condução de vozes),
+             progressoes (modelos de jazz por clima), arpejador, midi (.mid, Estúdio, Web MIDI),
+             tocador (loop com agendador próprio), montar, estado
+  ui/        Estudio, BotaoGravar, Bpm, PianoRoll, Camadas, Loop, Groove, Instrumentos, Biblioteca, Ajustes,
+             Progressoes, Arpejador, Harmonia (entrada de acorde e controles comuns)
 amostras/    áudios de teste + notas esperadas
 tests/       vitest + tests/e2e (Playwright)
 ```
