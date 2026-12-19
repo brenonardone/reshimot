@@ -18,7 +18,8 @@ interface Voz {
   instrumentoId: string;
   inst: Instrumento;
   canal: Tone.Channel;
-  parte?: Tone.Part<{ time: string; nota: MidiNote }>;
+  /** Notas atuais da camada (lidas pelo agendador a cada passo: mudar não perde nota). */
+  notas: MidiNote[];
   /** Voz original (áudio gravado) sincronizada ao transporte. */
   voz?: { audioId: string; player: Tone.Player };
 }
@@ -34,6 +35,13 @@ export const definirAoBater = (f: typeof aoBater) => (aoBater = f);
 export async function iniciarAudio(): Promise<void> {
   if (Tone.getContext().state !== 'running') await Tone.start();
 }
+
+// Folga de 0,2 s entre agendar e tocar: no celular, a tela trava um instante ao trocar de
+// aba ou de opção e, com a folga padrão (0,1 s), as notas chegavam atrasadas ou estalando.
+Tone.getContext().lookAhead = 0.2;
+// Limitador na saída: acorde + arpejo + várias camadas somados passavam de 0 dB e o
+// alto-falante do celular distorcia (estalo/chiado).
+Tone.getDestination().chain(new Tone.Compressor({ threshold: -14, ratio: 3, attack: 0.005, release: 0.15 }), new Tone.Limiter(-1));
 
 export function somClique(): Tone.Synth {
   if (!clique) {
@@ -92,33 +100,70 @@ function configurarMetronomo(ligado: boolean) {
   }, '4n', 0);
 }
 
+/** Abaixa o instrumento em `t` sem estalo e descarta (as notas já agendadas nele não soam mais). */
+function aposentar(inst: Instrumento, t = Tone.immediate()) {
+  const g = (inst.saida as Tone.Gain).gain;
+  if (g) {
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.getValueAtTime(t), t);
+    g.linearRampToValueAtTime(0, t + 0.04);
+  }
+  setTimeout(() => inst.dispose(), 1500);
+}
+
+/** Instrumento novo no lugar do atual (o atual some em 40 ms). */
+function renovar(v: Voz, t = Tone.immediate()) {
+  aposentar(v.inst, t);
+  v.inst = criarInstrumento(perfil(v.instrumentoId));
+  v.inst.saida.connect(v.canal);
+}
+
+/**
+ * Agendador único das camadas: a cada semicolcheia do transporte toca as notas que começam
+ * nela, lendo as notas ATUAIS de cada camada. Trocar swing, instrumento ou notas com o loop
+ * tocando vale no próximo passo, sem recriar eventos (que perdia ou repetia notas).
+ */
+const PASSO = 0.25;
+let agendadorId: number | null = null;
+function garantirAgendador() {
+  if (agendadorId !== null) return;
+  const tr = transport();
+  agendadorId = tr.scheduleRepeat((t) => {
+    const b0 = Math.round(tr.getTicksAtTime(t)) / tr.PPQ;
+    const b1 = b0 + PASSO - 1e-6;
+    const spb = 60 / tr.bpm.value;
+    for (const v of vozes.values()) {
+      for (const n of v.notas) {
+        if (n.start < b0 - 1e-6 || n.start >= b1) continue;
+        v.inst.tocar(n, t + Math.max(0, n.start - b0) * spb, Math.max(0.03, n.dur * spb), spb);
+      }
+    }
+  }, `${transport().PPQ * PASSO}i`, 0);
+}
+
 function sincronizarCamadas(p: Projeto) {
+  garantirAgendador();
   const ids = new Set(p.camadas.map((c) => c.id));
   for (const [id, v] of vozes) {
     if (!ids.has(id)) {
-      v.voz?.player.dispose();
-      v.parte?.dispose();
-      v.inst.dispose();
-      v.canal.dispose();
+      v.voz?.player.unsync().dispose();
+      v.notas = [];
+      aposentar(v.inst);
+      setTimeout(() => v.canal.dispose(), 1600);
       vozes.delete(id);
     }
   }
-  const tr = transport();
   for (const c of p.camadas) {
     let v = vozes.get(c.id);
     if (v && v.instrumentoId !== c.instrumento) {
-      v.parte?.dispose();
-      v.inst.dispose();
-      v.inst = criarInstrumento(perfil(c.instrumento));
-      v.inst.saida.connect(v.canal);
       v.instrumentoId = c.instrumento;
-      v.parte = undefined;
+      renovar(v, Tone.now() + 0.03);
     }
     if (!v) {
       const canal = new Tone.Channel({ volume: c.volume, mute: c.mudo, solo: c.solo }).toDestination();
       const inst = criarInstrumento(perfil(c.instrumento));
       inst.saida.connect(canal);
-      v = { instrumentoId: c.instrumento, inst, canal };
+      v = { instrumentoId: c.instrumento, inst, canal, notas: [] };
       vozes.set(c.id, v);
     }
     v.canal.volume.value = c.volume;
@@ -139,12 +184,7 @@ function sincronizarCamadas(p: Projeto) {
       player.sync().start(0);
       v.voz = { audioId: c.audioId, player };
     }
-    v.parte?.dispose();
-    const inst = v.inst;
-    const eventos = notasDaCamada(c, p).map((nota) => ({ time: `${Math.round(nota.start * tr.PPQ)}i`, nota }));
-    v.parte = new Tone.Part((t, ev) => {
-      inst.tocar(ev.nota, t, Math.max(0.03, (ev.nota.dur * 60) / tr.bpm.value), 60 / tr.bpm.value);
-    }, eventos).start(0);
+    v.notas = notasDaCamada(c, p);
   }
 }
 
@@ -180,7 +220,8 @@ export async function tocar() {
 export function parar() {
   const tr = transport();
   tr.stop();
-  vozes.forEach((v) => v.inst.liberar());
+  // corta também as notas já entregues ao áudio (senão soam depois do Parar)
+  vozes.forEach((v) => renovar(v));
   configurarMetronomo(false);
   set({ tocando: false });
 }
@@ -201,7 +242,7 @@ export function iniciarTransporteEm(quando: number, metronomo: boolean, comLoop:
 export function pararTransporte() {
   transport().stop();
   configurarMetronomo(false);
-  vozes.forEach((v) => v.inst.liberar());
+  vozes.forEach((v) => renovar(v));
 }
 
 /** Posição atual em batidas (para o cursor do piano roll). */
