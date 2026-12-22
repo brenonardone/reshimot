@@ -21,7 +21,7 @@ const C = {
   regua: '#101112',
   texto: '#ecebe7',
   texto2: '#a6a49e',
-  texto3: '#6e6d69',
+  texto3: '#8a8882',
   tinta: '#0c1d1b',
   acento: '#5cc3b5',
   aviso: '#e3a94f',

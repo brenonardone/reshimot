@@ -16,10 +16,11 @@ import { BotaoShuffle, PainelDinamica, PainelGroove, PainelQuantizacao } from '.
 import { GuiaBateria } from './Bateria';
 import { GuiaTecnicas } from './Tecnicas';
 import { perfil } from '../profiles';
-import { useState } from 'preact/hooks';
 import { ConviteTeste } from './Precisao';
 import { Recorte } from './Recorte';
 import { Ic } from './Icone';
+import { Transporte } from './Transporte';
+import { useRef, useState } from 'preact/hooks';
 
 type Aba = 'groove' | 'grade' | 'dinamica';
 const ABAS: [Aba, string][] = [
@@ -179,6 +180,7 @@ function Edicao() {
 
 export function Estudio() {
   const temCamadas = useEstado((e) => e.projeto.camadas.length > 0);
+  const secGravar = useRef<HTMLElement>(null);
   // guia de beatbox quando o instrumento em foco é a bateria
   const bateria = useEstado((e) => {
     const c = e.projeto.camadas.find((x) => x.id === e.camadaSel);
@@ -223,7 +225,7 @@ export function Estudio() {
           <Recorte />
         </section>
       )}
-      <section class="secao secao-gravar">
+      <section class="secao secao-gravar" ref={secGravar}>
         <ControleBpm />
         <div class="centro">
           <BotaoGravar pequeno={temCamadas} />
@@ -242,6 +244,7 @@ export function Estudio() {
         <TomEscala />
       </section>
       {temCamadas && <Edicao />}
+      {temCamadas && <Transporte alvo={secGravar} />}
     </main>
   );
 }

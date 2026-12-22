@@ -16,7 +16,7 @@
   /* texto */
   --txt: #ecebe7;
   --txt2: #a6a49e;
-  --txt3: #6e6d69;
+  --txt3: #8a8882;
 
   /* cor de sinal (única cor de marca) */
   --acento: #5cc3b5;
@@ -184,7 +184,7 @@ input[type='radio'], input[type='checkbox'] { accent-color: var(--acento); }
 .chip {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
   background: transparent; border: 1px solid var(--linha); border-radius: var(--r-1);
-  padding: 0 var(--e-3); min-height: 36px; white-space: nowrap; color: var(--txt2); font-size: 14px;
+  padding: 0 var(--e-3); min-height: 40px; white-space: nowrap; color: var(--txt2); font-size: 14px;
   transition: background var(--dur), color var(--dur), border-color var(--dur);
 }
 .chip:hover:not(:disabled) { color: var(--txt); border-color: var(--linha-forte); }
@@ -192,7 +192,7 @@ input[type='radio'], input[type='checkbox'] { accent-color: var(--acento); }
 .chip.fav.on { color: var(--aviso); border-color: var(--aviso); box-shadow: none; background: var(--aviso-fraco); }
 .chip:disabled { opacity: 0.35; }
 .chip.mini-chip { min-height: 32px; padding: 0 10px; font-family: var(--fonte-num); font-size: 13px; }
-.tags .chip { min-height: 32px; font-size: 13px; }
+.tags .chip { min-height: 36px; font-size: 13px; }
 
 /* segmentado: escolha exclusiva de poucas opções */
 .segmentado { display: flex; background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r-2); padding: 3px; gap: 2px; }
@@ -217,7 +217,7 @@ input[type='radio'], input[type='checkbox'] { accent-color: var(--acento); }
 
 /* botão pequeno quadrado (mudo, solo, fechar…) */
 .mini {
-  width: 36px; height: 36px; display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 40px; height: 40px; display: inline-grid; place-items: center; flex: 0 0 auto;
   border-radius: var(--r-1); border: 1px solid var(--linha); background: transparent; color: var(--txt2);
   font-family: var(--fonte-num); font-weight: 500; font-size: 13px;
   transition: background var(--dur), color var(--dur), border-color var(--dur);
@@ -588,4 +588,39 @@ div.vazio .dica { font-weight: 400; color: var(--txt2); max-width: 300px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+/* ── transporte fixo (Estúdio) ─────────────────────────────────────
+   Aparece quando o botão grande sai da tela: tocar, ver o estado e
+   gravar ficam sempre no alcance do polegar, como num gravador. */
+.transporte {
+  position: fixed; left: var(--e-2); right: var(--e-2); bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 39;
+  max-width: 544px; margin: 0 auto; display: flex; align-items: center; gap: var(--e-3);
+  padding: 6px 6px 6px 6px; background: var(--sup-2); border-radius: var(--r-3); box-shadow: var(--sombra-flutuante);
+  animation: surgir 160ms var(--curva);
+}
+.transporte-btn {
+  width: 48px; height: 48px; display: grid; place-items: center; border: none; border-radius: var(--r-2);
+  background: var(--sup-3); color: var(--txt); transition: background var(--dur);
+}
+.transporte-btn:hover:not(:disabled) { background: var(--linha-forte); }
+.transporte-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.transporte-info b { font-size: 15px; font-weight: 500; white-space: nowrap; }
+.transporte-info small { color: var(--txt3); font-size: 11px; font-family: var(--fonte); }
+.transporte-estado { display: flex; align-items: center; gap: 6px; color: var(--txt2); font-size: 12px; }
+.transporte.gravando .transporte-estado { color: var(--rec); }
+.medidor { --nivel: 0; width: 28px; height: 4px; border-radius: 2px; background: var(--linha-forte); position: relative; overflow: hidden; }
+.medidor::after { content: ''; position: absolute; inset: 0; background: var(--rec); transform-origin: left; transform: scaleX(var(--nivel)); transition: transform 60ms linear; }
+.transporte-rec {
+  width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--linha-forte); background: var(--sup-1);
+}
+.transporte-rec span { width: 20px; height: 20px; border-radius: 50%; background: var(--rec); transition: border-radius 160ms var(--curva), transform 160ms var(--curva); }
+.transporte-rec.ativo { border-color: var(--rec); }
+.transporte-rec.ativo span { border-radius: 3px; transform: scale(0.8); }
+#app:has(.transporte) .toast { bottom: calc(136px + env(safe-area-inset-bottom)); }
+#app:has(.transporte) main { padding-bottom: 96px; }
+@media (min-width: 960px) {
+  .transporte { left: calc(var(--largura-lateral) + var(--e-6)); right: var(--e-6); bottom: var(--e-5); max-width: var(--largura-conteudo); margin: 0 auto; }
+  #app:has(.transporte) .toast { bottom: 96px; }
 }

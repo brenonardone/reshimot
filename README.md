@@ -232,7 +232,7 @@ Crie `src/profiles/<nome>.json` com os campos de `Profile` (`src/midi/types.ts`)
 - A prévia usa sintetizadores do Tone.js (offline); o som final depende do seu DAW/sampler.
 - No iOS, vibração não é suportada pelo Safari.
 
-## Design
+## Design (detalhes em docs/DESIGN.md)
 - Tokens (cores, tipografia, espaços, raios, alturas, transições, breakpoints) ficam no topo de
   `src/styles.css`; os componentes usam só esses tokens. As cores do piano roll (canvas) repetem os
   mesmos valores em `src/ui/PianoRoll.tsx`.
