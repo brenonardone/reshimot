@@ -12,6 +12,7 @@ import { ModalLatencia } from './ui/Loop';
 import { ModalEnsinar } from './ui/Bateria';
 import { ModalTecnicas } from './ui/Tecnicas';
 import { ModalPrecisao } from './ui/Precisao';
+import { Ic } from './ui/Icone';
 
 function Avisos() {
   const erro = useEstado((e) => e.erro);
@@ -24,8 +25,10 @@ function Avisos() {
   if (!erro && !aviso) return null;
   return (
     <div class={`toast ${erro ? 'erro' : ''}`} role="alert" onClick={() => set({ erro: null, aviso: null })}>
-      {erro ?? aviso}
-      <span class="fechar">✕</span>
+      <span>{erro ?? aviso}</span>
+      <span class="fechar" aria-hidden="true">
+        <Ic.fechar size={16} />
+      </span>
     </div>
   );
 }
@@ -37,7 +40,7 @@ function Modais() {
     return (
       <div class="modal-fundo">
         <div class="modal" role="dialog" aria-modal="true">
-          <h2>🎧 Use fones de ouvido</h2>
+          <h2>Use fones de ouvido</h2>
           <p>
             Para gravar uma camada nova, as anteriores vão tocar junto. Sem fones, o microfone capta esse som e a detecção erra.
             Prefira <b>fones com fio</b>: os Bluetooth têm atraso que desalinha a gravação.
@@ -50,7 +53,7 @@ function Modais() {
               class="acao"
               onClick={() => {
                 setAjustes({ avisoFonesVisto: true, silencioso: true, metronomo: true });
-                set({ modal: null, aviso: '💡 Metrônomo silencioso: a tela pisca no tempo. Grave longe do alto-falante.' });
+                set({ modal: null, aviso: 'Metrônomo silencioso: a tela pisca no tempo. Grave longe do alto-falante.' });
                 gravar({ substituir: modal.substituir });
               }}
             >
@@ -99,31 +102,37 @@ function AtalhoGravar() {
         gravar();
       }}
     >
-      <span>●</span>
+      <span class="atalho-ponto" aria-hidden="true" />
       Toque em qualquer lugar para gravar
     </button>
   );
 }
 
-const NAV: [Tela, string, string][] = [
-  ['estudio', '🎙️', 'Estúdio'],
-  ['progressoes', '🎼', 'Progressões'],
-  ['arpejador', '🎹', 'Arpejador'],
-  ['biblioteca', '📚', 'Biblioteca'],
-  ['ajustes', '⚙️', 'Ajustes'],
+const NAV: [Tela, keyof typeof Ic, string][] = [
+  ['estudio', 'mic', 'Estúdio'],
+  ['progressoes', 'progressoes', 'Progressões'],
+  ['arpejador', 'piano', 'Arpejador'],
+  ['biblioteca', 'biblioteca', 'Biblioteca'],
+  ['ajustes', 'ajustes', 'Ajustes'],
 ];
 
 function Navegacao() {
   const tela = useEstado((e) => e.tela);
   const fase = useEstado((e) => e.fase);
   return (
-    <nav class="nav">
-      {NAV.map(([id, ic, nome]) => (
-        <button class={tela === id ? 'on' : ''} disabled={fase !== 'pronto' && id !== 'estudio'} aria-current={tela === id ? 'page' : undefined} onClick={() => set({ tela: id })}>
-          <span>{ic}</span>
-          {nome}
-        </button>
-      ))}
+    <nav class="nav" aria-label="Seções">
+      <div class="nav-marca" aria-hidden="true">
+        Reshimot
+      </div>
+      {NAV.map(([id, ic, nome]) => {
+        const I = Ic[ic];
+        return (
+          <button class={tela === id ? 'on' : ''} disabled={fase !== 'pronto' && id !== 'estudio'} aria-current={tela === id ? 'page' : undefined} onClick={() => set({ tela: id })}>
+            <I size={20} />
+            <span>{nome}</span>
+          </button>
+        );
+      })}
     </nav>
   );
 }

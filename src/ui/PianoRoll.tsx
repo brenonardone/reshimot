@@ -10,20 +10,41 @@ import { get, set, setCamada, setProjeto, useEstado } from '../store/store';
 import { PECAS, type Art, type DrumHit, type DrumKind, type MidiNote, type RawNote } from '../midi/types';
 import { nomeArt, SIMBOLO_ART } from '../midi/articulacao';
 import type { TrechoAcorde } from '../midi/acordes';
+import { Ic } from './Icone';
 
 const ALTURA_NORMAL = 260;
+/** Cores do piano roll (mesmos valores dos tokens de styles.css). */
+const C = {
+  linha: '#17191b',
+  linhaAlt: '#141618',
+  preta: '#121315',
+  regua: '#101112',
+  texto: '#ecebe7',
+  texto2: '#a6a49e',
+  texto3: '#6e6d69',
+  tinta: '#0c1d1b',
+  acento: '#5cc3b5',
+  aviso: '#e3a94f',
+  trecho: 'rgba(227,169,79,0.9)',
+  trechoFundo: 'rgba(227,169,79,0.06)',
+  gradeForte: '#3a3d41',
+  grade: '#26292c',
+  gradeFraca: '#1d1f22',
+  selecaoFundo: 'rgba(92,195,181,0.14)',
+  cursor: '#e5484d',
+};
 const REGUA = 22; // régua dos compassos (toque para travar trecho)
 const FAIXA_CIFRA = 18; // faixa com o nome dos acordes
 const ESQ = 54; // coluna com nomes das notas / peças
 
 export type Ferramenta = 'ver' | 'selecionar' | 'mover' | 'apagar' | 'desenhar' | 'articular' | 'colar';
-const FERRAMENTAS: [Ferramenta, string, string][] = [
-  ['ver', '👁', 'Ver'],
-  ['selecionar', '⬚', 'Selec.'],
-  ['mover', '✥', 'Mover'],
-  ['apagar', '⌫', 'Apagar'],
-  ['desenhar', '✏', 'Criar'],
-  ['articular', '〰', 'Técnica'],
+const FERRAMENTAS: [Ferramenta, keyof typeof Ic, string][] = [
+  ['ver', 'ver', 'Ver'],
+  ['selecionar', 'selecionar', 'Selec.'],
+  ['mover', 'mover', 'Mover'],
+  ['apagar', 'apagar', 'Apagar'],
+  ['desenhar', 'desenhar', 'Criar'],
+  ['articular', 'tecnica', 'Técnica'],
 ];
 const DICAS: Record<Ferramenta, string> = {
   ver: 'Só ouvir: toque nos números para repetir um trecho.',
@@ -253,38 +274,38 @@ export function PianoRoll() {
       const { h, xb, yp } = geo(L);
       for (const p of L.linhas) {
         const preta = !L.bateria && [1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12);
-        g.fillStyle = L.bateria ? (L.linhas.indexOf(p) % 2 ? '#0f2a33' : '#0c232b') : preta ? '#0a1d24' : '#0f2a33';
+        g.fillStyle = L.bateria ? (L.linhas.indexOf(p) % 2 ? C.linha : C.linhaAlt) : preta ? C.preta : C.linha;
         g.fillRect(ESQ, yp(p), w - ESQ, h);
         if (L.bateria || h >= 9 || p % 12 === 0) {
-          g.fillStyle = L.bateria ? '#bfe9ef' : p % 12 === 0 ? '#bfe9ef' : '#5d8794';
-          g.font = L.bateria ? 'bold 12px system-ui' : `${Math.min(11, Math.max(9, h - 3))}px system-ui`;
+          g.fillStyle = L.bateria ? C.texto : p % 12 === 0 ? C.texto : C.texto3;
+          g.font = L.bateria ? '600 12px "IBM Plex Sans", system-ui' : `${Math.min(11, Math.max(9, h - 3))}px "IBM Plex Sans", system-ui`;
           g.fillText(L.rotulo(p), 4, yp(p) + h / 2 + 4);
         }
       }
       // régua de compassos + trecho travado
-      g.fillStyle = '#081a20';
+      g.fillStyle = C.regua;
       g.fillRect(0, 0, w, REGUA);
       for (let m = 0; m < projeto.compassos; m++) {
         const a = xb(m * projeto.compasso);
         const naTrava = projeto.trecho && m >= projeto.trecho[0] && m <= projeto.trecho[1];
         if (naTrava) {
-          g.fillStyle = 'rgba(255,209,102,0.85)';
+          g.fillStyle = C.trecho;
           g.fillRect(a + 1, 2, xb((m + 1) * projeto.compasso) - a - 2, REGUA - 4);
         }
-        g.fillStyle = naTrava ? '#000' : '#7fa6b0';
-        g.font = 'bold 11px system-ui';
+        g.fillStyle = naTrava ? C.tinta : C.texto2;
+        g.font = '600 11px "IBM Plex Sans", system-ui';
         g.fillText(String(m + 1), a + 5, 15);
       }
       // faixa de cifras
       if (L.topo > REGUA) {
-        g.fillStyle = '#0a1f26';
+        g.fillStyle = C.regua;
         g.fillRect(0, REGUA, w, L.topo - REGUA);
-        g.fillStyle = '#5d8794';
-        g.font = '10px system-ui';
+        g.fillStyle = C.texto3;
+        g.font = '10px "IBM Plex Sans", system-ui';
         g.fillText('Acorde', 4, REGUA + 13);
         for (const a of acordes) {
           const x0 = xb(a.inicio), x1 = xb(a.fim);
-          g.strokeStyle = '#2a5866';
+          g.strokeStyle = C.gradeForte;
           g.beginPath();
           g.moveTo(Math.round(x0) + 0.5, REGUA + 2);
           g.lineTo(Math.round(x0) + 0.5, L.topo - 2);
@@ -293,14 +314,14 @@ export function PianoRoll() {
           g.beginPath();
           g.rect(x0, REGUA, x1 - x0 - 2, L.topo - REGUA);
           g.clip();
-          g.fillStyle = '#22e0cf';
-          g.font = 'bold 12px system-ui';
+          g.fillStyle = C.acento;
+          g.font = '600 12px "IBM Plex Sans", system-ui';
           g.fillText(a.nome, x0 + 4, REGUA + 13);
           g.restore();
         }
       }
       if (projeto.trecho) {
-        g.fillStyle = 'rgba(255,209,102,0.07)';
+        g.fillStyle = C.trechoFundo;
         const a = xb(projeto.trecho[0] * projeto.compasso);
         g.fillRect(a, REGUA, xb((projeto.trecho[1] + 1) * projeto.compasso) - a, altura - REGUA);
       }
@@ -308,7 +329,7 @@ export function PianoRoll() {
       const sub = ferramentaAtual === 'ver' ? 1 : passo();
       for (let b = 0; b <= total + 1e-9; b += sub) {
         const inteiro = Math.abs(b - Math.round(b)) < 1e-6;
-        g.strokeStyle = inteiro && Math.round(b) % projeto.compasso === 0 ? '#2a5866' : inteiro ? '#183c47' : '#12313a';
+        g.strokeStyle = inteiro && Math.round(b) % projeto.compasso === 0 ? C.gradeForte : inteiro ? C.grade : C.gradeFraca;
         g.lineWidth = 1;
         g.beginPath();
         g.moveTo(Math.round(xb(b)) + 0.5, L.topo);
@@ -358,13 +379,13 @@ export function PianoRoll() {
           }
           if (ativa && n.art?.length && h >= 8) {
             const txt = n.art.map((a) => SIMBOLO_ART[a]).join('');
-            g.font = `bold ${Math.min(12, Math.max(9, h - 2))}px system-ui`;
-            g.fillStyle = ww >= g.measureText(txt).width + 4 ? '#03191c' : '#e4fbff';
+            g.font = `600 ${Math.min(12, Math.max(9, h - 2))}px "IBM Plex Sans", system-ui`;
+            g.fillStyle = ww >= g.measureText(txt).width + 4 ? C.tinta : C.texto;
             const ty = ww >= g.measureText(txt).width + 4 ? yp(n.pitch) + h / 2 + 4 : yp(n.pitch) - 2;
             g.fillText(txt, x + 3, ty);
           }
           if (ativa && artNotaAtual === n.id) {
-            g.strokeStyle = '#ffd166';
+            g.strokeStyle = C.aviso;
             g.lineWidth = 2;
             g.strokeRect(x - 1, yp(n.pitch), ww + 2, h);
           }
@@ -377,8 +398,8 @@ export function PianoRoll() {
       g.globalAlpha = 1;
       // retângulo de seleção
       if (ar && ar.tipo === 'retangulo' && ar.moveu) {
-        g.fillStyle = 'rgba(34,224,207,0.15)';
-        g.strokeStyle = '#22e0cf';
+        g.fillStyle = C.selecaoFundo;
+        g.strokeStyle = C.acento;
         g.lineWidth = 1;
         const x = Math.min(ar.x0, ar.x1), y = Math.min(ar.y0, ar.y1);
         g.fillRect(x, y, Math.abs(ar.x1 - ar.x0), Math.abs(ar.y1 - ar.y0));
@@ -386,7 +407,7 @@ export function PianoRoll() {
       }
       const pos = posicaoBatidas();
       if (pos >= 0) {
-        g.strokeStyle = '#ff5c5c';
+        g.strokeStyle = C.cursor;
         g.lineWidth = 2;
         const x = xb(pos % total);
         g.beginPath();
@@ -476,7 +497,7 @@ export function PianoRoll() {
     if (y < layout.current.topo) return; // faixa de cifras
     if (ferramenta === 'ver') return;
     if (!editavel) return set({ aviso: 'Toque numa camada da lista para escolher qual editar.' });
-    if (editavel.travada) return set({ aviso: '🔒 Camada travada: destrave para editar.' });
+    if (editavel.travada) return set({ aviso: 'Camada travada: destrave para editar.' });
     const alvo = notaEm(x, y);
     const { bx, py } = geo(layout.current);
     if (ferramenta === 'colar') {
@@ -590,17 +611,20 @@ export function PianoRoll() {
   return (
     <div class={`pianoroll-wrap ${expandido ? 'expandido' : ''}`}>
       <div class="ferramentas" role="radiogroup" aria-label="Modo de edição">
-        {FERRAMENTAS.map(([id, ic, nome]) => (
-          <button role="radio" aria-checked={ferramenta === id} class={ferramenta === id ? 'on' : ''} onClick={() => setFerramenta(id)} aria-label={nome}>
-            <span>{ic}</span>
-            <small>{nome}</small>
-          </button>
-        ))}
-        <button class="extra" aria-label="Desfazer" disabled={!podeDesfazer} onClick={desfazerEdicao}>
-          ↶
+        {FERRAMENTAS.map(([id, ic, nome]) => {
+          const I = Ic[ic];
+          return (
+            <button role="radio" aria-checked={ferramenta === id} class={ferramenta === id ? 'on' : ''} onClick={() => setFerramenta(id)} aria-label={nome}>
+              <I size={17} />
+              <small>{nome}</small>
+            </button>
+          );
+        })}
+        <button class="extra" aria-label="Desfazer" title="Desfazer" disabled={!podeDesfazer} onClick={desfazerEdicao}>
+          <Ic.desfazer />
         </button>
-        <button class="extra" aria-label={expandido ? 'Recolher piano roll' : 'Expandir piano roll'} onClick={() => setExpandido(!expandido)}>
-          {expandido ? '⤡' : '⤢'}
+        <button class="extra" aria-label={expandido ? 'Recolher piano roll' : 'Expandir piano roll'} title={expandido ? 'Recolher' : 'Expandir'} onClick={() => setExpandido(!expandido)}>
+          {expandido ? <Ic.recolher /> : <Ic.expandir />}
         </button>
       </div>
       {ferramenta === 'articular' && editavel && artNota && <BarraArt camada={editavel} nota={notasEditaveis.find((n) => n.id === artNota)} fechar={() => setArtNota(null)} />}
@@ -608,16 +632,18 @@ export function PianoRoll() {
         <div class="sel-barra">
           <span class="dica">{nSel ? `${nSel} selecionada${nSel > 1 ? 's' : ''}` : 'Nada selecionado'}</span>
           <button class="acao" disabled={!nSel} onClick={copiar}>
+            <Ic.copiar size={16} />
             Copiar
           </button>
           <button class="acao" disabled={!nSel} onClick={duplicar}>
             Duplicar
           </button>
           <button class={`acao ${ferramenta === 'colar' ? 'on' : ''}`} disabled={!temCopia} onClick={() => setFerramenta(ferramenta === 'colar' ? 'selecionar' : 'colar')}>
+            <Ic.colar size={16} />
             Colar
           </button>
-          <button class="acao perigo" disabled={!nSel || !editavel} aria-label="Apagar selecionadas" onClick={() => editavel && apagarNotas(editavel, selecao)}>
-            ⌫
+          <button class="acao perigo icone" disabled={!nSel || !editavel} aria-label="Apagar selecionadas" onClick={() => editavel && apagarNotas(editavel, selecao)}>
+            <Ic.lixo size={16} />
           </button>
         </div>
       )}
@@ -635,13 +661,13 @@ export function PianoRoll() {
       <div class="pr-barra">
         <span class="dica">
           {projeto.trecho
-            ? `🔁 Repetindo compasso${projeto.trecho[0] === projeto.trecho[1] ? ` ${projeto.trecho[0] + 1}` : `s ${projeto.trecho[0] + 1}–${projeto.trecho[1] + 1}`}`
+            ? `Repetindo compasso${projeto.trecho[0] === projeto.trecho[1] ? ` ${projeto.trecho[0] + 1}` : `s ${projeto.trecho[0] + 1}–${projeto.trecho[1] + 1}`}`
             : DICAS[ferramenta]}
           {editando && editavel && <b> · {editavel.nome}</b>}
         </span>
         {projeto.trecho && (
           <button class="mini" aria-label="Soltar trecho" onClick={() => setProjeto({ trecho: null })}>
-            ✕
+            <Ic.fechar />
           </button>
         )}
         {expandido && (
@@ -653,7 +679,7 @@ export function PianoRoll() {
               +
             </button>
             <button class="mini" aria-label={tocando ? 'Parar' : 'Tocar'} onClick={() => (tocando ? parar() : tocar())}>
-              {tocando ? '■' : '▶'}
+              {tocando ? <Ic.parar fill="currentColor" /> : <Ic.tocar fill="currentColor" />}
             </button>
           </>
         )}
@@ -685,7 +711,7 @@ function BarraArt({ camada, nota, fechar }: { camada: Camada; nota?: MidiNote; f
         Auto
       </button>
       <button class="mini" aria-label="Fechar técnicas" onClick={fechar}>
-        ✕
+        <Ic.fechar />
       </button>
     </div>
   );

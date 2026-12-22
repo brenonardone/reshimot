@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { calibrarLatencia } from '../engine/sessao';
 import { set, setAjustes, setProjeto, useEstado } from '../store/store';
+import { Ic } from './Icone';
 
 const TAMANHOS = [1, 2, 4, 8];
 
@@ -29,7 +30,8 @@ export function ControleLoop() {
         onClick={() => setProjeto({ travarLoop: !travado })}
         title={temCamadas ? 'Com camadas, a gravação sempre segue o loop' : ''}
       >
-        {travado ? '🔒' : '🔓'} Travar loop
+        {travado ? <Ic.trava size={16} /> : <Ic.destrava size={16} />}
+        Travar loop
       </button>
     </div>
   );
@@ -54,7 +56,7 @@ export function ModalLatencia() {
   return (
     <div class="modal-fundo" onClick={fechar}>
       <div class="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <h2>⏱ Calibrar latência</h2>
+        <h2>Calibrar latência</h2>
         <p>
           Tire os fones, aumente o volume e fique em silêncio. O app toca 8 cliques e mede quanto tempo o som leva para voltar pelo
           microfone. Esse atraso é descontado das gravações para alinhar as camadas.

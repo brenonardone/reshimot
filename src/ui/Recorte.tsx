@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { ficarComCompassos } from '../midi/recorte';
 import { get, set, setProjeto, useEstado } from '../store/store';
 import type { Projeto } from '../store/model';
+import { Ic } from './Icone';
 
 let antes: Projeto | null = null;
 
@@ -15,10 +16,10 @@ export function Recorte() {
   const alternar = (k: number) => setMarcados((m) => (m.includes(k) ? m.filter((x) => x !== k) : [...m, k]));
   const aplicar = () => {
     const p = get().projeto;
-    if (p.camadas.some((c) => c.travada)) return set({ aviso: '🔒 Destrave as camadas antes de recortar.' });
+    if (p.camadas.some((c) => c.travada)) return set({ aviso: 'Destrave as camadas antes de recortar.' });
     antes = structuredClone(p);
     setProjeto(ficarComCompassos(p, marcados));
-    set({ aviso: `✂ Ficou só com ${marcados.length === 1 ? 'o compasso' : 'os compassos'} ${[...marcados].sort((a, b) => a - b).map((k) => k + 1).join(', ')}.` });
+    set({ aviso: `Ficou só com ${marcados.length === 1 ? 'o compasso' : 'os compassos'} ${[...marcados].sort((a, b) => a - b).map((k) => k + 1).join(', ')}.` });
     setMarcados([]);
     setAberto(false);
     setPodeDesfazer(true);
@@ -33,11 +34,13 @@ export function Recorte() {
     return (
       <div class="acoes">
         <button class="acao" disabled={compassos < 2} onClick={() => setAberto(true)}>
-          ✂ Ficar só com os compassos bons
+          <Ic.cortar />
+          Ficar só com os compassos bons
         </button>
         {podeDesfazer && (
           <button class="acao" onClick={desfazer}>
-            ↶ Desfazer recorte
+            <Ic.desfazer />
+          Desfazer recorte
           </button>
         )}
       </div>

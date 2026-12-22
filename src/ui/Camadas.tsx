@@ -5,6 +5,7 @@ import type { Camada } from '../store/model';
 import { pedirGravar } from './BotaoGravar';
 import { arquivoWav, enviarArquivo } from './acoes';
 import { apagarTomada, escolherCompasso, tomadaDoCompasso, tomadasDe } from '../midi/tomadas';
+import { Ic } from './Icone';
 
 /** Grade tomada × compasso: toque no compasso que ficou bom. */
 function Tomadas({ c }: { c: Camada }) {
@@ -13,11 +14,11 @@ function Tomadas({ c }: { c: Camada }) {
   const tomadas = tomadasDe(c);
   const ks = Array.from({ length: compassos }, (_, k) => k);
   const escolher = (k: number, id: string | null) => {
-    if (c.travada) return set({ aviso: '🔒 Camada travada.' });
+    if (c.travada) return set({ aviso: 'Camada travada.' });
     setCamada(c.id, escolherCompasso(c, k, id, bpc));
   };
   const todos = (id: string | null) => {
-    if (c.travada) return set({ aviso: '🔒 Camada travada.' });
+    if (c.travada) return set({ aviso: 'Camada travada.' });
     let atual = c;
     for (const k of ks) atual = { ...atual, ...escolherCompasso(atual, k, id, bpc) };
     setCamada(c.id, { notas: atual.notas, hits: atual.hits, escolha: atual.escolha, tomadas: atual.tomadas });
@@ -71,7 +72,7 @@ function Tomadas({ c }: { c: Camada }) {
             const r = apagarTomada(c, t.id, compassos);
             return r ? (
               <button class="link" onClick={() => setCamada(c.id, r)}>
-                ✕ apagar tomada {i + 1} (não usada)
+                Apagar tomada {i + 1} (não usada)
               </button>
             ) : null;
           })}
@@ -82,7 +83,7 @@ function Tomadas({ c }: { c: Camada }) {
 }
 
 export function apagarCamada(c: Camada) {
-  if (c.travada) return set({ aviso: '🔒 Camada travada.' });
+  if (c.travada) return set({ aviso: 'Camada travada.' });
   if (!confirm(`Apagar a camada "${c.nome}"?`)) return;
   const camadas = get().projeto.camadas.filter((x) => x.id !== c.id);
   setProjeto({ camadas });
@@ -114,7 +115,7 @@ function Linha({ c, sel }: { c: Camada; sel: boolean }) {
           aria-label={c.travada ? 'Destravar camada' : 'Travar camada'}
           onClick={() => setCamada(c.id, { travada: !c.travada })}
         >
-          {c.travada ? '🔒' : '🔓'}
+          {c.travada ? <Ic.trava /> : <Ic.destrava />}
         </button>
       </div>
       {sel && (
@@ -127,10 +128,12 @@ function Linha({ c, sel }: { c: Camada; sel: boolean }) {
           </label>
           <div class="acoes">
             <button class={`acao ${c.voz ? 'on' : ''}`} disabled={!temAudio} aria-pressed={c.voz} onClick={() => setCamada(c.id, { voz: !c.voz })}>
-              🎤 {c.voz ? 'Voz ligada' : 'Ouvir voz'}
+              <Ic.ouvir />
+              {c.voz ? 'Voz ligada' : 'Ouvir voz'}
             </button>
             <button class="acao" disabled={c.travada || fase !== 'pronto'} onClick={() => pedirGravar(c.id)}>
-              ⟲ Gravar outra tomada
+              <Ic.mic />
+              Gravar outra tomada
             </button>
           </div>
           <Tomadas c={c} />
@@ -143,10 +146,12 @@ function Linha({ c, sel }: { c: Camada; sel: boolean }) {
                 if (nome?.trim()) setCamada(c.id, { nome: nome.trim() });
               }}
             >
-              ✎ Renomear
+              <Ic.editar />
+              Renomear
             </button>
             <button class="acao perigo" disabled={c.travada} onClick={() => apagarCamada(c)}>
-              🗑 Apagar
+              <Ic.lixo />
+              Apagar
             </button>
           </div>
           {temAudio && (
@@ -157,10 +162,11 @@ function Linha({ c, sel }: { c: Camada; sel: boolean }) {
                 if (a) enviarArquivo(arquivoWav(a.samples, a.sampleRate, `${get().projeto.nome || 'reshimot'} ${c.nome}`));
               }}
             >
-              ⬇ Áudio original (.wav)
+              <Ic.baixar />
+              Áudio original (.wav)
             </button>
           )}
-          {c.travada && <p class="dica">🔒 Travada: não dá para regravar, apagar nem editar. Mudo, solo e volume continuam livres.</p>}
+          {c.travada && <p class="dica">Travada: não dá para regravar, apagar nem editar. Mudo, solo e volume continuam livres.</p>}
         </div>
       )}
     </li>

@@ -8,6 +8,7 @@ import { nomeArquivo } from '../midi/export';
 import { get, set, store } from '../store/store';
 import { podeSair, salvar } from './projeto-acoes';
 import { baixarArquivo } from './acoes';
+import { Ic } from './Icone';
 
 const LETRAS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
@@ -53,8 +54,8 @@ export function EntradaAcorde({ compacta = false }: { compacta?: boolean }) {
           spellcheck={false}
           onInput={(e) => definirAcorde((e.target as HTMLInputElement).value)}
         />
-        <button class="acao destaque ouvir-acorde" disabled={!acorde} onClick={ouvir} aria-label="Ouvir o acorde">
-          ▶
+        <button class="acao destaque ouvir-acorde" disabled={!acorde} onClick={ouvir} aria-label="Ouvir o acorde" title="Ouvir o acorde">
+          <Ic.tocar fill="currentColor" />
         </button>
       </div>
       <p class={`dica notas-acorde ${acorde ? '' : 'erro-txt'}`}>
@@ -190,7 +191,8 @@ function SaidaMidi() {
     <div class="saida-midi">
       {!lista ? (
         <button class="acao" onClick={conectar}>
-          🎛 Enviar para instrumento MIDI externo
+          <Ic.piano />
+          Enviar para instrumento MIDI externo
         </button>
       ) : (
         <>
@@ -201,7 +203,8 @@ function SaidaMidi() {
             ))}
           </select>
           <button class={`toggle ${interno ? 'on' : ''}`} aria-pressed={interno} onClick={() => setH({ somInterno: !interno })}>
-            {interno ? '🔊 Som do app' : '🔇 Só MIDI'}
+            {interno ? <Ic.som /> : <Ic.mudo />}
+            {interno ? 'Som do app' : 'Só MIDI'}
           </button>
         </>
       )}
@@ -235,5 +238,5 @@ export async function levarParaEstudio(p: ReturnType<typeof projetoDaHarmonia>) 
   if (!podeSair()) return;
   store.setState({ projeto: p, camadaSel: p.camadas[0]?.id ?? null, salvo: false, sujo: true, deteccao: null, tela: 'estudio' });
   await salvar(true);
-  if (get().salvo) set({ aviso: '➕ Virou uma ideia no Estúdio (salva na Biblioteca). Dá para editar no piano roll.' });
+  if (get().salvo) set({ aviso: 'Virou uma ideia no Estúdio (salva na Biblioteca). Dá para editar no piano roll.' });
 }

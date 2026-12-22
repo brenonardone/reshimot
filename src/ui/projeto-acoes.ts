@@ -12,7 +12,7 @@ export async function salvar(silencioso = false) {
   if (!projeto.camadas.length) return set({ aviso: 'Grave algo primeiro.' });
   try {
     await salvarProjeto(projeto);
-    set({ salvo: true, sujo: false, ...(silencioso ? {} : { aviso: '💾 Salvo na biblioteca' }) });
+    set({ salvo: true, sujo: false, ...(silencioso ? {} : { aviso: 'Salvo na biblioteca' }) });
   } catch (e) {
     set({ erro: `Não consegui salvar: ${String(e)}. O armazenamento pode estar cheio.` });
   }
@@ -87,7 +87,7 @@ export async function compartilhar() {
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [f] })) {
     try {
-      await nav.share({ files: [f], title: get().projeto.nome, text: 'Ideia gravada no Reshimot 🎙️' });
+      await nav.share({ files: [f], title: get().projeto.nome, text: 'Ideia gravada no Reshimot' });
     } catch (e) {
       if ((e as Error).name !== 'AbortError') set({ erro: `Não deu para compartilhar: ${String(e)}` });
     }

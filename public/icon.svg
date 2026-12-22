@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#07161c"/>
-  <g fill="#22e0cf">
-    <rect x="96" y="300" width="72" height="28" rx="14"/>
-    <rect x="186" y="250" width="96" height="28" rx="14"/>
-    <rect x="300" y="200" width="56" height="28" rx="14"/>
-    <rect x="370" y="150" width="48" height="28" rx="14"/>
+  <rect width="512" height="512" rx="96" fill="#151618"/>
+  <g stroke="#26292c" stroke-width="4">
+    <line x1="96" y1="168" x2="416" y2="168"/>
+    <line x1="96" y1="232" x2="416" y2="232"/>
+    <line x1="96" y1="296" x2="416" y2="296"/>
+    <line x1="96" y1="360" x2="416" y2="360"/>
   </g>
-  <circle cx="256" cy="380" r="54" fill="#ff3d68"/>
-  <path d="M90 214 C150 120 210 330 270 180 S380 100 420 120" fill="none" stroke="#1aa8d8" stroke-width="14" stroke-linecap="round"/>
+  <g fill="#5cc3b5">
+    <rect x="96" y="306" width="88" height="44" rx="6"/>
+    <rect x="196" y="242" width="112" height="44" rx="6"/>
+    <rect x="320" y="178" width="56" height="44" rx="6"/>
+  </g>
+  <circle cx="400" cy="132" r="24" fill="#e5484d"/>
 </svg>

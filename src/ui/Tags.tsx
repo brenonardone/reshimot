@@ -1,5 +1,6 @@
 import { setProjeto, useEstado } from '../store/store';
 import { TAGS_PADRAO } from './projeto-acoes';
+import { Ic } from './Icone';
 
 /** Tags do projeto atual (refrão, riff, verso…) + favorito. */
 export function TagsProjeto() {
@@ -9,8 +10,8 @@ export function TagsProjeto() {
   const alternar = (t: string) => setProjeto({ tags: tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t] });
   return (
     <div class="chips tags">
-      <button class={`chip ${fav ? 'on' : ''}`} style={{ '--cor': '#ffd166' }} aria-pressed={fav} onClick={() => setProjeto({ favorito: !fav })}>
-        {fav ? '★' : '☆'}
+      <button class={`chip fav ${fav ? 'on' : ''}`} aria-pressed={fav} aria-label="Favorita" onClick={() => setProjeto({ favorito: !fav })}>
+        <Ic.estrela size={16} fill={fav ? 'currentColor' : 'none'} />
       </button>
       {todas.map((t) => (
         <button class={`chip ${tags.includes(t) ? 'on' : ''}`} aria-pressed={tags.includes(t)} onClick={() => alternar(t)}>

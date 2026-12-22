@@ -2,6 +2,7 @@ import { GRADES } from '../midi/theory';
 import { presetAtual, proximoPreset, PRESETS_GROOVE, SWING_MAX, SWING_MIN } from '../midi/groove';
 import { set, setGroove, useEstado } from '../store/store';
 import type { GridId } from '../midi/types';
+import { Ic } from './Icone';
 
 /** "Surpreenda-me": swing e humanização aleatórios (vale para todas as camadas). */
 export function surpreenda() {
@@ -15,7 +16,7 @@ export function surpreenda() {
   };
   setGroove({ swing, swingGrade, humanizar });
   const p = presetAtual(swing, swingGrade);
-  set({ aviso: `🎲 ${p ? p.nome : `Swing ${swing}%`} ${swingGrade === 16 ? '(16)' : ''} + humanizar ±${humanizar.tempoMs} ms` });
+  set({ aviso: `${p ? p.nome : `Swing ${swing}%`} ${swingGrade === 16 ? '(16)' : ''} + humanizar ±${humanizar.tempoMs} ms` });
 }
 
 /** Botão SHUFFLE em destaque + intensidade. Troca na hora, inclusive tocando em loop. */
@@ -42,7 +43,7 @@ export function BotaoShuffle() {
           </span>
         </button>
         <button class="surpresa" onClick={surpreenda} aria-label="Surpreenda-me">
-          <span>🎲</span>
+          <Ic.dado size={22} />
           Surpreenda-me
         </button>
     </div>
@@ -90,7 +91,8 @@ export function PainelQuantizacao() {
         <input type="range" min={0} max={100} value={Math.round(g.forca * 100)} disabled={g.grade === 'off'} onInput={(e) => setGroove({ forca: Number((e.target as HTMLInputElement).value) / 100 })} />
       </label>
       <button class={`toggle ${g.ajustarEscala ? 'on' : ''}`} aria-pressed={g.ajustarEscala} onClick={() => setGroove({ ajustarEscala: !g.ajustarEscala })}>
-        🎯 Ajustar à escala
+        <span class="toggle-led" aria-hidden="true" />
+        Ajustar à escala
       </button>
     </section>
   );

@@ -39,7 +39,7 @@ const SHOT = process.env.SHOT_DIR || '/tmp';
   await p.screenshot({ path: `${SHOT}/prog-artista.png` });
   // tocar / tom / inversão
   const card = p.locator('.cartao-prog').first();
-  await card.getByRole('button', { name: '▶ Tocar' }).click();
+  await card.getByRole('button', { name: 'Tocar', exact: true }).click();
   await p.waitForTimeout(1500);
   r.agora = await card.locator('.compasso.agora').count();
   const tomAntes = await card.locator('.tom b').innerText();
@@ -50,8 +50,8 @@ const SHOT = process.env.SHOT_DIR || '/tmp';
   await p.waitForTimeout(800);
   await card.locator('.compassos-prog').scrollIntoViewIfNeeded();
   await p.screenshot({ path: `${SHOT}/prog-card.png` });
-  await card.getByRole('button', { name: '■ Parar' }).click();
-  const m1 = await baixar(card.getByRole('button', { name: '⬇ .mid' }));
+  await card.getByRole('button', { name: 'Parar', exact: true }).click();
+  const m1 = await baixar(card.getByRole('button', { name: '.mid' }));
   r.midProg = { faixas: m1.tracks.length, notas: m1.tracks[0].notes.length, bpm: Math.round(m1.header.tempos[0].bpm), marcadores: m1.header.meta.filter((x) => x.type === 'marker').map((x) => x.text) };
   // gerar outra
   const antes = await p.locator('.cartao-prog').first().locator('.compassos-prog').innerText();
@@ -68,12 +68,12 @@ const SHOT = process.env.SHOT_DIR || '/tmp';
   await p.getByRole('radio', { name: '3', exact: true }).click(); // muda oitavas tocando
   await p.waitForTimeout(500);
   await p.screenshot({ path: `${SHOT}/arp.png`, fullPage: true });
-  await p.getByRole('button', { name: '■ Parar' }).click();
-  const m2 = await baixar(p.getByRole('button', { name: '⬇ Baixar .mid' }));
+  await p.getByRole('button', { name: 'Parar', exact: true }).click();
+  const m2 = await baixar(p.getByRole('button', { name: 'Baixar .mid' }));
   r.midArp = { canais: m2.tracks.map((t) => t.channel), notas: m2.tracks.map((t) => t.notes.length) };
 
   // 3) Para o Estúdio
-  await p.getByRole('button', { name: '➕ Estúdio' }).click();
+  await p.getByRole('button', { name: 'Levar ao Estúdio' }).click();
   await p.waitForTimeout(800);
   r.estudio = await p.locator('.camada .txt').allInnerTexts();
   const m3 = await baixar(p.getByRole('button', { name: /Baixar \.mid/ }));

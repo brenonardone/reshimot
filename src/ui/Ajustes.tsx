@@ -1,12 +1,25 @@
 import { useEffect, useState } from 'preact/hooks';
 import { set, setAjustes, useEstado } from '../store/store';
 import type { Detector } from '../audio/detect';
+import { Ic } from './Icone';
 
 const DETECTORES: [Detector, string, string][] = [
   ['auto', 'Automático', 'IA (basic-pitch); se falhar, usa o rápido'],
   ['ia', 'IA', 'Mais preciso com voz real; baixa ~1 MB na 1ª vez'],
   ['yin', 'Rápido (YIN)', 'Monofônico, instantâneo, funciona em qualquer aparelho'],
 ];
+
+function Interruptor({ on, onClick, titulo, detalhe }: { on: boolean; onClick: () => void; titulo: string; detalhe?: string }) {
+  return (
+    <button class="opcao-linha" role="switch" aria-checked={on} onClick={onClick}>
+      <span>
+        <b>{titulo}</b>
+        {detalhe && <small>{detalhe}</small>}
+      </span>
+      <span class={`interruptor ${on ? 'on' : ''}`} aria-hidden="true" />
+    </button>
+  );
+}
 
 export function Ajustes() {
   const aj = useEstado((e) => e.ajustes);
@@ -36,27 +49,40 @@ export function Ajustes() {
       </section>
       <section class="painel">
         <h2>Gravação</h2>
-        <button class={`toggle ${aj.metronomo ? 'on' : ''}`} aria-pressed={aj.metronomo} onClick={() => alternar('metronomo')}>
-          🥢 Metrônomo durante a gravação
-        </button>
-        <button class={`toggle ${aj.vibrar ? 'on' : ''}`} aria-pressed={aj.vibrar} onClick={() => alternar('vibrar')}>
-          📳 Vibrar no tempo (Android)
-        </button>
-        <button class={`toggle ${aj.contagem ? 'on' : ''}`} aria-pressed={aj.contagem} onClick={() => alternar('contagem')}>
-          1-2-3-4 Contagem de 1 compasso
-        </button>
-        <button class={`toggle ${aj.autoDetectar ? 'on' : ''}`} aria-pressed={aj.autoDetectar} onClick={() => alternar('autoDetectar')}>
-          🔎 Detectar BPM e tom quando cantar sem metrônomo
-        </button>
-        <button class="acao destaque" onClick={() => set({ modal: { tipo: 'precisao' } })}>
-          🎯 Teste de precisão{aj.ultimoTeste ? ` (${aj.ultimoTeste.acertos}/${aj.ultimoTeste.total})` : ''}
-        </button>
-        <button class="acao" onClick={() => set({ modal: { tipo: 'latencia' } })}>
-          ⏱ Calibrar latência ({aj.latenciaMs} ms)
-        </button>
-        <button class="acao" onClick={() => setAjustes({ avisoFonesVisto: false })}>
-          🎧 Mostrar de novo o aviso de fones
-        </button>
+        <div class="lista-opcoes">
+          <Interruptor on={aj.metronomo} onClick={() => alternar('metronomo')} titulo="Metrônomo durante a gravação" />
+          <Interruptor on={aj.vibrar} onClick={() => alternar('vibrar')} titulo="Vibrar no tempo" detalhe="Só em Android" />
+          <Interruptor on={aj.contagem} onClick={() => alternar('contagem')} titulo="Contagem de 1 compasso" detalhe="1-2-3-4 antes de gravar" />
+          <Interruptor on={aj.autoDetectar} onClick={() => alternar('autoDetectar')} titulo="Detectar BPM e tom" detalhe="Quando cantar sem metrônomo" />
+        </div>
+      </section>
+      <section class="painel">
+        <h2>Precisão</h2>
+        <div class="lista-opcoes">
+          <button class="opcao-linha" onClick={() => set({ modal: { tipo: 'precisao' } })}>
+            <Ic.alvo />
+            <span>
+              <b>Teste de precisão</b>
+              <small>{aj.ultimoTeste ? `Último: ${aj.ultimoTeste.acertos} de ${aj.ultimoTeste.total} notas` : 'Ajusta o app ao seu aparelho e à sua voz (25 s)'}</small>
+            </span>
+            <Ic.abrir class="seta" />
+          </button>
+          <button class="opcao-linha" onClick={() => set({ modal: { tipo: 'latencia' } })}>
+            <Ic.tempo />
+            <span>
+              <b>Calibrar latência</b>
+              <small>Compensação atual: <span class="num">{aj.latenciaMs} ms</span></small>
+            </span>
+            <Ic.abrir class="seta" />
+          </button>
+          <button class="opcao-linha" onClick={() => setAjustes({ avisoFonesVisto: false })}>
+            <Ic.fones />
+            <span>
+              <b>Mostrar de novo o aviso de fones</b>
+              <small>Aparece antes de gravar a 2ª camada</small>
+            </span>
+          </button>
+        </div>
       </section>
       <section class="painel">
         <h2>Sobre</h2>

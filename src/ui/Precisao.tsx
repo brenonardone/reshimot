@@ -21,12 +21,13 @@ function acertosNaEscala(notas: { esperada: number; cents?: number }[], base: nu
 const nome = (m: number) => NOMES_NOTAS[((Math.round(m) % 12) + 12) % 12];
 import { set, setAjustes, useEstado } from '../store/store';
 import { arquivoWav, enviarArquivo } from './acoes';
+import { Ic } from './Icone';
 
 const TEXTO: Record<FaseTeste, string> = {
   contagem: 'Prepare-se…',
-  ouvir: '👂 Ouça a frase',
+  ouvir: 'Ouça a frase',
   prepare: 'Agora você! Em…',
-  cantar: '🎤 Cante a mesma frase (“lá lá lá…”)',
+  cantar: 'Cante a mesma frase (“lá lá lá…”)',
   analisando: 'Analisando…',
 };
 
@@ -36,7 +37,8 @@ export function ConviteTeste() {
   if (feito) return null;
   return (
     <section class="painel convite-teste">
-      <b>🎯 Ajuste o app ao seu celular e à sua voz (25 s)</b>
+      <b>Ajuste o app ao seu aparelho e à sua voz</b>
+      <span class="dica num">25 s</span>
       <p class="dica">O app toca uma frase curta e você repete. Ele mede o atraso do aparelho e a sua afinação, e se ajusta sozinho.</p>
       <div class="acoes">
         <button class="acao" onClick={() => setAjustes({ testeDispensado: true })}>
@@ -82,7 +84,7 @@ export function ModalPrecisao() {
   return (
     <div class="modal-fundo" onClick={fechar}>
       <div class="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <h2>🎯 Teste de precisão</h2>
+        <h2>Teste de precisão</h2>
         {!fase && (
           <>
             <p>
@@ -130,7 +132,7 @@ export function ModalPrecisao() {
               {a.notas.map((n) => (
                 <li class={n.ok ? 'ok' : 'erro'}>
                   {nome(n.esperada)}
-                  <small>{n.ok ? '✓' : n.entendida !== undefined ? `→ ${nome(n.entendida)}` : 'não ouvi'}</small>
+                  <small>{n.ok ? 'ok' : n.entendida !== undefined ? `→ ${nome(n.entendida)}` : 'não ouvi'}</small>
                   {n.cents !== undefined && <small class="cents">{n.cents > 0 ? '+' : ''}{n.cents}</small>}
                 </li>
               ))}
@@ -138,29 +140,44 @@ export function ModalPrecisao() {
             <p class="dica">
               O número embaixo de cada nota é a distância da sua voz até a nota certa, em cents (100 = 1 semitom), já descontada a sua afinação geral. Acima de ±50, a nota
               vira a vizinha.
-              <br />
-              ⏱ Atraso do aparelho: <b>{res.latenciaMs} ms</b>
-              {res.aparelhoMs !== null ? ' (medido pelo microfone) — aplicado.' : ' (estimado: o microfone não ouviu o piano; fone?)'}
-              <br />
-              🥁 Seu tempo: <b>{Math.abs(res.vozMs) <= 60 ? 'no tempo' : `${Math.abs(res.vozMs)} ms ${res.vozMs > 0 ? 'atrasado' : 'adiantado'}`}</b>
-              {Math.abs(res.vozMs) > 60 && ' — a quantização corrige.'}
-              <br />
-              🎵 Sua afinação: <b>{a.afinacaoCents > 0 ? '+' : ''}{a.afinacaoCents} cents</b>
-              {Math.abs(a.afinacaoCents) >= 20 ? ' — o app desconta isso sozinho.' : ' — ótima.'}
-              <br />
-              🧠 Detector que acertou mais: <b>{res.melhor === 'ia' ? 'IA' : 'rápido'}</b>
-              {` (IA ${res.ia ? `${res.ia.acertos}/8` : '—'}, rápido ${res.rapido.acertos}/8)`}
-              <br />
-              <small class="diag">
-                IA: {res.iaInfo.notas} notas · {res.iaInfo.backend} · autoteste {res.iaInfo.autoteste === null ? '?' : res.iaInfo.autoteste ? 'ok' : 'falhou'}
-                {res.iaInfo.erro ? ` · ${res.iaInfo.erro}` : ''}
-              </small>
+            </p>
+            <dl class="medidas">
+              <dt>Atraso do aparelho</dt>
+              <dd>
+                <b class="num">{res.latenciaMs} ms</b>
+                <small>{res.aparelhoMs !== null ? 'medido pelo microfone, aplicado' : 'estimado: o microfone não ouviu o piano (fone?)'}</small>
+              </dd>
+              <dt>Seu tempo</dt>
+              <dd>
+                <b class="num">{Math.abs(res.vozMs) <= 60 ? 'no tempo' : `${Math.abs(res.vozMs)} ms ${res.vozMs > 0 ? 'atrasado' : 'adiantado'}`}</b>
+                {Math.abs(res.vozMs) > 60 && <small>a quantização corrige</small>}
+              </dd>
+              <dt>Sua afinação</dt>
+              <dd>
+                <b class="num">
+                  {a.afinacaoCents > 0 ? '+' : ''}
+                  {a.afinacaoCents} cents
+                </b>
+                <small>{Math.abs(a.afinacaoCents) >= 20 ? 'o app desconta sozinho' : 'ótima'}</small>
+              </dd>
+              <dt>Melhor detector</dt>
+              <dd>
+                <b>{res.melhor === 'ia' ? 'IA' : 'Rápido'}</b>
+                <small class="num">{`IA ${res.ia ? `${res.ia.acertos}/8` : '—'} · rápido ${res.rapido.acertos}/8`}</small>
+              </dd>
               {a.extras > 0 && (
                 <>
-                  <br />
-                  ➕ {a.extras} nota(s) a mais (ruído ou nota “quebrada”).
+                  <dt>Notas a mais</dt>
+                  <dd>
+                    <b class="num">{a.extras}</b>
+                    <small>ruído ou nota “quebrada”</small>
+                  </dd>
                 </>
               )}
+            </dl>
+            <p class="diag num">
+              IA: {res.iaInfo.notas} notas · {res.iaInfo.backend} · autoteste {res.iaInfo.autoteste === null ? '?' : res.iaInfo.autoteste ? 'ok' : 'falhou'}
+              {res.iaInfo.erro ? ` · ${res.iaInfo.erro}` : ''}
             </p>
             {a.acertos < 4 && (
               <p class="dica erro-txt">
@@ -173,7 +190,8 @@ export function ModalPrecisao() {
         <div class="acoes" style={{ marginTop: '12px' }}>
           {res && (
             <button class="acao" onClick={() => enviarArquivo(arquivoWav(res.audio, res.sampleRate, 'teste-precisao'), 'Teste de precisão do Reshimot')}>
-              ⬇ Gravação (.wav)
+              <Ic.baixar />
+              Gravação (.wav)
             </button>
           )}
           {!rodando && (

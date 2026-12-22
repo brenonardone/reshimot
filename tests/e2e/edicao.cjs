@@ -16,7 +16,7 @@ const { Midi } = require('@tonejs/midi');
   await p.waitForTimeout(6500);
   await p.getByRole('button', { name: 'Parar gravação' }).click();
   await p.getByRole('button', { name: /Baixar/ }).waitFor();
-  await p.getByRole('button', { name: '■ Parar' }).click();
+  await p.getByRole('button', { name: 'Parar', exact: true }).click();
   // grade 1/16 com força 100% para a nota cair exatamente na grade
   const baixar = async () => {
     const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Baixar/ }).click()]);

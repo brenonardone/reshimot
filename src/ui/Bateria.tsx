@@ -5,6 +5,7 @@ import { NOMES_PECAS } from '../midi/render';
 import { PECAS, type DrumKind } from '../midi/types';
 import { perfil } from '../profiles';
 import { camada, get, set, setAjustes, setCamada, useEstado } from '../store/store';
+import { Ic } from './Icone';
 
 /** Como fazer cada peça com a boca. */
 export const GUIA: Record<DrumKind, { som: string; dica: string }> = {
@@ -28,7 +29,8 @@ export function GuiaBateria() {
         ))}
       </div>
       <button class="acao" onClick={() => set({ modal: { tipo: 'ensinar' } })}>
-        🎓 Ensinar meus sons {treinados ? `(${treinados}/4 aprendidos)` : ''}
+        <Ic.ensinar />
+        Ensinar meus sons {treinados ? `(${treinados}/4 aprendidos)` : ''}
       </button>
     </section>
   );
@@ -73,7 +75,7 @@ export function ModalEnsinar() {
   return (
     <div class="modal-fundo" onClick={fechar}>
       <div class="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <h2>🎓 Ensinar meus sons</h2>
+        <h2>Ensinar meus sons</h2>
         <p>
           Cada pessoa faz o beatbox de um jeito. Toque em uma peça e repita o som dela <b>4 a 6 vezes</b> nos 4 segundos seguintes. Ensine pelo
           menos 2 peças; as que faltarem usam as regras padrão.
@@ -84,9 +86,9 @@ export function ModalEnsinar() {
               <span>
                 <b>{NOMES_PECAS[k]}</b> <small>{GUIA[k].som}</small>
               </span>
-              <span class="dica">{sons[k]?.length ? `✓ ${sons[k]!.length}` : '—'}</span>
+              <span class="dica">{sons[k]?.length ? `${sons[k]!.length} ok` : '—'}</span>
               <button class={`acao ${gravando === k ? 'gravando' : ''}`} disabled={!!gravando} onClick={() => ensinar(k)}>
-                {gravando === k ? '● Ouvindo…' : sons[k]?.length ? 'Regravar' : 'Gravar'}
+                {gravando === k ? 'Ouvindo…' : sons[k]?.length ? 'Regravar' : 'Gravar'}
               </button>
             </li>
           ))}

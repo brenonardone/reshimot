@@ -8,6 +8,7 @@ import { RITMOS, SONS } from '../harmonia/midi';
 import { numInversoes } from '../harmonia/voicing';
 import { set } from '../store/store';
 import { baixarMidiHarmonia, ControlesTempo, EntradaAcorde, levarParaEstudio, usePosicao } from './Harmonia';
+import { Ic } from './Icone';
 
 export function Progressoes() {
   const acorde = useH((e) => e.acorde);
@@ -66,7 +67,8 @@ export function Progressoes() {
       </section>
       <ControlesTempo ritmo />
       <button class="acao grande" disabled={!acorde} onClick={() => gerar(semente + 1)}>
-        🎲 Gerar outra
+        <Ic.dado />
+        Gerar outras
       </button>
       {acorde && !progs.length && <p class="dica">Nenhuma progressão para esse acorde.</p>}
       {progs.map((p) => (
@@ -108,8 +110,9 @@ function Cartao({ p }: { p: Progressao }) {
         ))}
       </div>
       <div class="acoes acoes-prog">
-        <button class={`acao ${tocando ? 'on' : 'destaque'}`} onClick={() => alternarLoop(p.id)}>
-          {tocando ? '■ Parar' : '▶ Tocar'}
+        <button class={`acao ${tocando ? 'on' : ''}`} onClick={() => alternarLoop(p.id)}>
+          {tocando ? <Ic.parar fill="currentColor" /> : <Ic.tocar fill="currentColor" />}
+          {tocando ? 'Parar' : 'Tocar'}
         </button>
         <button class="acao" aria-label="Tom meio tom abaixo" onClick={() => mudar({ transp: transp - 1 })}>
           Tom −
@@ -118,7 +121,7 @@ function Cartao({ p }: { p: Progressao }) {
           Tom +
         </button>
         <button class="acao" title="Troca a posição do 1º acorde; os outros seguem com condução de vozes suave" onClick={() => mudar({ inversao: (inv + 1) % nInv })}>
-          ⟳ Inversão {inv + 1}/{nInv}
+          Inversão <span class="num">{inv + 1}/{nInv}</span>
         </button>
       </div>
       <div class="acoes acoes-prog">
@@ -130,13 +133,16 @@ function Cartao({ p }: { p: Progressao }) {
             set({ tela: 'arpejador' });
           }}
         >
-          〰 Arpejar
+          <Ic.tecnica />
+          Arpejar
         </button>
         <button class="acao" onClick={() => baixarMidiHarmonia(arquivoMidiDe(montarProgressao(p)), `progressao ${v.acordes.map((a) => a.nome).join(' ')}`)}>
-          ⬇ .mid
+          <Ic.baixar />
+          .mid
         </button>
         <button class="acao" onClick={() => levarParaEstudio(projetoDe(montarProgressao(p, getH(), true), v.acordes.map((a) => a.nome).join(' ')))}>
-          ➕ Estúdio
+          <Ic.novo />
+          Estúdio
         </button>
       </div>
     </article>

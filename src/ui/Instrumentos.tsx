@@ -3,6 +3,7 @@ import { CATEGORIAS, PERFIS, perfil } from '../profiles';
 import { previa } from '../engine/player';
 import { novoId } from '../audio/dsp';
 import { camada, get, set, setAjustes, setCamada, setProjeto, useEstado } from '../store/store';
+import { Ic } from './Icone';
 
 /** Troca o instrumento da camada selecionada (sem reconverter) e vira o padrão das próximas gravações. */
 export function escolherInstrumento(id: string) {
@@ -11,7 +12,7 @@ export function escolherInstrumento(id: string) {
   if (c && !c.travada && c.instrumento !== id) {
     const nomePadrao = c.nome.startsWith(perfil(c.instrumento).nome);
     setCamada(c.id, { instrumento: id, nome: nomePadrao ? c.nome.replace(perfil(c.instrumento).nome, perfil(id).nome) : c.nome });
-  } else if (c?.travada) set({ aviso: '🔒 Camada travada: destrave para trocar o instrumento.' });
+  } else if (c?.travada) set({ aviso: 'Camada travada: destrave para trocar o instrumento.' });
   previa(id);
 }
 
@@ -119,10 +120,12 @@ export function Fonte() {
     <section class="fonte">
       <div class="segmentado" role="radiogroup" aria-label="Fonte da gravação">
         <button role="radio" aria-checked={fonte === 'voz'} class={fonte === 'voz' ? 'on' : ''} onClick={() => setAjustes({ fonte: 'voz' })}>
-          🎤 Voz
+          <Ic.mic size={16} />
+          Voz
         </button>
         <button role="radio" aria-checked={fonte === 'instrumento'} class={fonte === 'instrumento' ? 'on' : ''} onClick={() => setAjustes({ fonte: 'instrumento' })}>
-          🎸 Instrumento
+          <Ic.violao size={16} />
+          Instrumento
         </button>
       </div>
       {fonte === 'instrumento' && (

@@ -5,6 +5,7 @@ import { nomeArt, SIMBOLO_ART } from '../midi/articulacao';
 import type { Art, Profile } from '../midi/types';
 import { perfil } from '../profiles';
 import { get, set, setAjustes, useEstado } from '../store/store';
+import { Ic } from './Icone';
 
 /** Sílaba "normal" de cada instrumento (como se canta a nota sem técnica). */
 export function silaba(prof: Profile): string {
@@ -49,7 +50,7 @@ export function GuiaTecnicas() {
   return (
     <details class="painel guia-tecnicas">
       <summary>
-        🎤 Como cantar no <b>{prof.nome}</b> <small>({arts.length} técnicas)</small>
+        Como cantar no <b>{prof.nome}</b> <small>{arts.length} técnicas</small>
       </summary>
       <p class="dica">
         Normal: “{s}”. O app reconhece sozinho; ajuste a sensibilidade em Expressão → Realismo.
@@ -60,12 +61,13 @@ export function GuiaTecnicas() {
             <span class="sim">{SIMBOLO_ART[a]}</span>
             <b>{nomeArt(a, prof)}</b>
             <span>{COMO[a].faca(s)}</span>
-            {aprendidas[a] && <small class="ok">✓ aprendido</small>}
+            {aprendidas[a] && <small class="ok">Aprendido</small>}
           </li>
         ))}
       </ul>
       <button class="acao" onClick={() => set({ modal: { tipo: 'tecnicas' } })}>
-        🎓 Ensinar meu jeito {nAprendidas ? `(${nAprendidas} aprendidas)` : ''}
+        <Ic.ensinar />
+        Ensinar meu jeito {nAprendidas ? `(${nAprendidas} aprendidas)` : ''}
       </button>
     </details>
   );
@@ -92,7 +94,7 @@ export function ModalTecnicas() {
       if (!ref) setMsg('Não ouvi nada. Cante mais perto do microfone.');
       else {
         setAjustes({ tecnicasVoz: { ...get().ajustes.tecnicasVoz, referencia: ref } });
-        setMsg('✓ Voz normal registrada.');
+        setMsg('Voz normal registrada.');
       }
     } catch (e) {
       set({ erro: e instanceof Error ? e.message : String(e) });
@@ -111,7 +113,7 @@ export function ModalTecnicas() {
       if (!r.ok) setMsg(`${nomeArt(a, prof)}: ${r.motivo}`);
       else {
         setAjustes({ tecnicasVoz: { ...atual, limiares: { ...atual.limiares, ...r.limiares }, aprendidas: { ...atual.aprendidas, [a]: r.resumo } } });
-        setMsg(`✓ ${nomeArt(a, prof)} aprendido (${r.resumo}). Já vale para as camadas.`);
+        setMsg(`${nomeArt(a, prof)} aprendido (${r.resumo}). Já vale para as camadas.`);
       }
     } catch (e) {
       set({ erro: e instanceof Error ? e.message : String(e) });
@@ -123,7 +125,7 @@ export function ModalTecnicas() {
   return (
     <div class="modal-fundo" onClick={fechar}>
       <div class="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <h2>🎓 Ensinar meu jeito</h2>
+        <h2>Ensinar meu jeito</h2>
         <p>
           Cada pessoa canta as técnicas de um jeito. Comece pela <b>voz normal</b> (a referência) e depois grave as técnicas que quiser. O que você
           ensinar vale para todos os instrumentos.
@@ -133,9 +135,9 @@ export function ModalTecnicas() {
             <span>
               <b>Voz normal</b> <small>“{s} {s} {s}aaaa”, sem técnica, 5 s</small>
             </span>
-            <span class="dica">{tv.referencia ? '✓' : '—'}</span>
+            <span class="dica">{tv.referencia ? <Ic.ok size={16} /> : '—'}</span>
             <button class={`acao ${gravando === 'normal' ? 'gravando' : ''}`} disabled={!!gravando} onClick={gravarNormal}>
-              {gravando === 'normal' ? '● Ouvindo…' : tv.referencia ? 'Regravar' : 'Gravar'}
+              {gravando === 'normal' ? 'Ouvindo…' : tv.referencia ? 'Regravar' : 'Gravar'}
             </button>
           </li>
           {arts.map((a) => (
@@ -146,9 +148,9 @@ export function ModalTecnicas() {
                 </b>{' '}
                 <small>{COMO[a].faca(s)}</small>
               </span>
-              <span class="dica">{tv.aprendidas[a] ? '✓' : '—'}</span>
+              <span class="dica">{tv.aprendidas[a] ? <Ic.ok size={16} /> : '—'}</span>
               <button class={`acao ${gravando === a ? 'gravando' : ''}`} disabled={!!gravando} onClick={() => ensinar(a)}>
-                {gravando === a ? '● Ouvindo…' : tv.aprendidas[a] ? 'Regravar' : 'Gravar'}
+                {gravando === a ? 'Ouvindo…' : tv.aprendidas[a] ? 'Regravar' : 'Gravar'}
               </button>
             </li>
           ))}

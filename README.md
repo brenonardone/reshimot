@@ -231,3 +231,14 @@ Crie `src/profiles/<nome>.json` com os campos de `Profile` (`src/midi/types.ts`)
 - A detecção de BPM pode confundir metade/dobro (ex.: 70 × 140) — use ½× / 2×.
 - A prévia usa sintetizadores do Tone.js (offline); o som final depende do seu DAW/sampler.
 - No iOS, vibração não é suportada pelo Safari.
+
+## Design
+- Tokens (cores, tipografia, espaços, raios, alturas, transições, breakpoints) ficam no topo de
+  `src/styles.css`; os componentes usam só esses tokens. As cores do piano roll (canvas) repetem os
+  mesmos valores em `src/ui/PianoRoll.tsx`.
+- Paleta: superfícies grafite, texto quente, uma cor de sinal (verde-azulado `#5cc3b5`), vermelho só
+  para gravar/erro e âmbar para avisos e swing. Cada família de instrumento tem uma cor própria.
+- Tipografia: IBM Plex Sans (interface) e IBM Plex Mono (números: BPM, ms, graus), empacotadas para
+  funcionar offline.
+- Ícones: `src/ui/Icone.tsx` (Lucide, traço fino). Não use emoji na interface.
+- Layout: barra inferior no celular; barra lateral a partir de 960 px.

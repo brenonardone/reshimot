@@ -19,6 +19,7 @@ import { perfil } from '../profiles';
 import { useState } from 'preact/hooks';
 import { ConviteTeste } from './Precisao';
 import { Recorte } from './Recorte';
+import { Ic } from './Icone';
 
 type Aba = 'groove' | 'grade' | 'dinamica';
 const ABAS: [Aba, string][] = [
@@ -71,27 +72,26 @@ function Metronomo() {
   const cal = useEstado((e) => !!e.ajustes.latenciaCalibrada);
   const sil = useEstado((e) => e.ajustes.silencioso);
   return (
-    <div class="linha">
+    <div class="grade-opcoes">
       <button class={`toggle ${met ? 'on' : ''}`} onClick={() => setAjustes({ metronomo: !met })} aria-pressed={met}>
-        🥢 Metrônomo
+        <span class="toggle-led" aria-hidden="true" />
+        Metrônomo
       </button>
-      <button
-        class={`toggle ${sil ? 'on' : ''}`}
-        style={{ flex: '0 0 auto' }}
-        onClick={() => setAjustes({ silencioso: !sil, metronomo: true })}
-        aria-pressed={sil}
-        aria-label="Metrônomo silencioso (só luz)"
-      >
-        {sil ? '💡 Só luz' : '🔊 Com som'}
+      <button class={`toggle ${sil ? 'on' : ''}`} onClick={() => setAjustes({ silencioso: !sil, metronomo: true })} aria-pressed={sil} aria-label="Metrônomo silencioso (só luz)">
+        {sil ? <Ic.luz /> : <Ic.som />}
+        {sil ? 'Só luz' : 'Com som'}
       </button>
       <button class={`toggle ${cont ? 'on' : ''}`} onClick={() => setAjustes({ contagem: !cont })} aria-pressed={cont}>
-        1-2-3-4 Contagem
+        <span class="toggle-led" aria-hidden="true" />
+        Contagem
       </button>
-      <button class="toggle" style={{ flex: '0 0 auto' }} onClick={() => set({ modal: { tipo: 'latencia' } })} aria-label="Calibrar latência">
-        ⏱ {cal || lat > 0 ? `${lat} ms` : 'auto'}
+      <button class="toggle" onClick={() => set({ modal: { tipo: 'latencia' } })} aria-label="Calibrar latência">
+        <Ic.tempo />
+        <span class="num">{cal || lat > 0 ? `${lat} ms` : 'auto'}</span>
       </button>
-      <button class="toggle" style={{ flex: '0 0 auto' }} onClick={() => set({ modal: { tipo: 'precisao' } })} aria-label="Teste de precisão">
-        🎯 Teste
+      <button class="toggle" onClick={() => set({ modal: { tipo: 'precisao' } })} aria-label="Teste de precisão">
+        <Ic.alvo />
+        Teste
       </button>
     </div>
   );
@@ -103,7 +103,7 @@ function BannerDeteccao() {
   return (
     <div class="deteccao" role="status">
       <span>
-        🔎 {d.soTom ? 'Tom' : <>Detectei <b>{d.bpm} BPM</b></>}
+        <Ic.buscar size={16} /> {d.soTom ? 'Tom' : <>Detectei <b>{d.bpm} BPM</b></>}
         {d.tom && (
           <>
             {d.soTom ? ' ' : ' · '}
@@ -123,10 +123,10 @@ function BannerDeteccao() {
         </>
       )}
       <button class="mini" aria-label="Desfazer detecção" onClick={() => ajustarDeteccao('desfazer')}>
-        ↶
+        <Ic.desfazer />
       </button>
       <button class="mini" aria-label="Fechar" onClick={() => set({ deteccao: null })}>
-        ✕
+        <Ic.fechar />
       </button>
     </div>
   );
@@ -139,16 +139,18 @@ function Acoes() {
   return (
     <div class="acoes acoes-principais">
       <button class="acao grande" disabled={fase !== 'pronto'} onClick={() => (tocando ? parar() : tocar())}>
-        {tocando ? '■ Parar' : '▶ Tocar'}
+        {tocando ? <Ic.parar fill="currentColor" /> : <Ic.tocar fill="currentColor" />}
+        {tocando ? 'Parar' : 'Tocar'}
       </button>
       <button class="acao grande destaque" onClick={baixarMidi}>
-        ⬇ Baixar .mid
+        <Ic.baixar />
+        Baixar .mid
       </button>
-      <button class="acao grande" onClick={compartilhar} aria-label="Compartilhar">
-        ↗
+      <button class="acao grande icone" onClick={compartilhar} aria-label="Compartilhar" title="Compartilhar">
+        <Ic.compartilhar />
       </button>
-      <button class={`acao grande ${salvo ? 'on' : ''}`} onClick={() => salvar()} aria-label={salvo ? 'Salvo' : 'Salvar'}>
-        {salvo ? '✓' : '💾'}
+      <button class={`acao grande icone ${salvo ? 'on' : ''}`} onClick={() => salvar()} aria-label={salvo ? 'Salvo' : 'Salvar'} title={salvo ? 'Salvo' : 'Salvar'}>
+        {salvo ? <Ic.ok /> : <Ic.salvar />}
       </button>
     </div>
   );
@@ -157,14 +159,21 @@ function Acoes() {
 function Edicao() {
   const [varios, setVarios] = useState(false);
   return (
-    <section class="resultado">
-      <ListaCamadas />
-      <button class="acao" onClick={() => setVarios(true)}>
-        🎼 Gerar em vários instrumentos
-      </button>
-      {varios && <VariosInstrumentos fechar={() => setVarios(false)} />}
-      <Paineis />
-    </section>
+    <>
+      <section class="secao">
+        <h2 class="secao-titulo">Camadas</h2>
+        <ListaCamadas />
+        <button class="acao" onClick={() => setVarios(true)}>
+          <Ic.camadas />
+          Gerar em vários instrumentos
+        </button>
+        {varios && <VariosInstrumentos fechar={() => setVarios(false)} />}
+      </section>
+      <section class="secao">
+        <h2 class="secao-titulo">Ajuste fino</h2>
+        <Paineis />
+      </section>
+    </>
   );
 }
 
@@ -187,38 +196,51 @@ export function Estudio() {
               if (n) setProjeto({ nome: n });
             }}
           >
-            <h1>{nome} ✎</h1>
+            <h1>{nome}</h1>
+            <Ic.editar size={15} class="titulo-editar" />
           </button>
         ) : (
-          <h1>Reshimot</h1>
+          <div class="titulo-bloco">
+            <h1>Estúdio</h1>
+            <p class="subtitulo">Cante ou toque uma ideia; ela vira MIDI.</p>
+          </div>
         )}
         {temCamadas && (
           <button class="link" onClick={novaIdeia}>
-            + Nova ideia
+            <Ic.novo size={16} />
+            Nova ideia
           </button>
         )}
       </header>
       {temCamadas && <TagsProjeto />}
-      <ControleBpm />
       <ConviteTeste />
       <BannerDeteccao />
       {temCamadas && (
-        <>
+        <section class="secao secao-resultado">
           <PianoRoll />
           <Acoes />
-          <Recorte />
           <BotaoShuffle />
-        </>
+          <Recorte />
+        </section>
       )}
-      <div class="centro">
-        <BotaoGravar pequeno={temCamadas} />
-      </div>
-      <Fonte />
-      <Instrumentos />
-      {bateria ? <GuiaBateria /> : <GuiaTecnicas />}
-      <Metronomo />
-      <ControleLoop />
-      <TomEscala />
+      <section class="secao secao-gravar">
+        <ControleBpm />
+        <div class="centro">
+          <BotaoGravar pequeno={temCamadas} />
+        </div>
+        <Metronomo />
+      </section>
+      <section class="secao">
+        <h2 class="secao-titulo">Instrumento</h2>
+        <Fonte />
+        <Instrumentos />
+        {bateria ? <GuiaBateria /> : <GuiaTecnicas />}
+      </section>
+      <section class="secao">
+        <h2 class="secao-titulo">Loop e tom</h2>
+        <ControleLoop />
+        <TomEscala />
+      </section>
       {temCamadas && <Edicao />}
     </main>
   );

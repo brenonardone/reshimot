@@ -5,6 +5,7 @@ import { getH, progressaoVista, setArp, useH } from '../harmonia/estado';
 import { alternarLoop, arquivoMidiDe, montarArpejo, projetoDe } from '../harmonia/montar';
 import { set } from '../store/store';
 import { baixarMidiHarmonia, ControlesTempo, EntradaAcorde, levarParaEstudio, usePosicao } from './Harmonia';
+import { Ic } from './Icone';
 
 export function Arpejador() {
   const arp = useH((e) => e.arp);
@@ -47,7 +48,7 @@ export function Arpejador() {
             </div>
           ) : (
             <p class="dica">
-              Nenhuma progressão escolhida. Em <button class="link" onClick={() => set({ tela: 'progressoes' })}>Progressões</button>, toque em “〰 Arpejar” numa delas.
+              Nenhuma progressão escolhida. Em <button class="link" onClick={() => set({ tela: 'progressoes' })}>Progressões</button>, toque em “Arpejar” numa delas.
             </p>
           ))}
       </section>
@@ -90,13 +91,15 @@ export function Arpejador() {
           <input type="range" min={20} max={127} value={arp.forca} onInput={(e) => setArp({ forca: Number((e.target as HTMLInputElement).value) })} />
         </label>
         <button class={`toggle ${arp.comAcordes ? 'on' : ''}`} aria-pressed={arp.comAcordes} onClick={() => setArp({ comAcordes: !arp.comAcordes })}>
-          {arp.comAcordes ? '✓ Acordes junto (canal 1)' : 'Só o arpejo'}
+          <span class="toggle-led" aria-hidden="true" />
+            {arp.comAcordes ? 'Acordes junto (canal 1)' : 'Só o arpejo'}
         </button>
       </section>
       <ControlesTempo />
       <div class="acoes">
         <button class={`acao grande ${tocando ? 'on' : 'destaque'}`} disabled={!pronto} onClick={() => alternarLoop('arpejo')}>
-          {tocando ? '■ Parar' : '▶ Tocar em loop'}
+          {tocando ? <Ic.parar fill="currentColor" /> : <Ic.tocar fill="currentColor" />}
+          {tocando ? 'Parar' : 'Tocar em loop'}
         </button>
       </div>
       <div class="acoes">
@@ -108,7 +111,8 @@ export function Arpejador() {
             if (m) baixarMidiHarmonia(arquivoMidiDe(m), m.nome);
           }}
         >
-          ⬇ Baixar .mid
+          <Ic.baixar />
+          Baixar .mid
         </button>
         <button
           class="acao"
@@ -118,7 +122,8 @@ export function Arpejador() {
             if (m) void levarParaEstudio(projetoDe(m, prog ? `Arpejo ${prog.acordes.map((a) => a.nome).join(' ')}` : `Arpejo ${acorde ? nomeCifra(acorde) : ''}`));
           }}
         >
-          ➕ Estúdio
+          <Ic.novo />
+          Levar ao Estúdio
         </button>
       </div>
     </main>

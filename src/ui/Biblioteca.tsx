@@ -5,6 +5,7 @@ import { nomeTom } from '../midi/theory';
 import { useEstado } from '../store/store';
 import type { Projeto } from '../store/model';
 import { abrir, apagar, novaIdeia, regerar, TAGS_PADRAO } from './projeto-acoes';
+import { Ic } from './Icone';
 
 function data(ms: number) {
   return new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -46,18 +47,26 @@ export function Biblioteca() {
   return (
     <main class="biblioteca">
       <header class="topo">
-        <h1>Biblioteca</h1>
+        <div class="titulo-bloco">
+          <h1>Biblioteca</h1>
+          {lista && lista.length > 0 && <p class="subtitulo">{lista.length === 1 ? '1 ideia salva' : `${lista.length} ideias salvas`} neste aparelho</p>}
+        </div>
         <button class="link" onClick={novaIdeia}>
-          + Nova ideia
+          <Ic.novo size={16} />
+          Nova ideia
         </button>
       </header>
-      <input type="search" placeholder="Buscar por nome ou tag" value={busca} onInput={(e) => setBusca((e.target as HTMLInputElement).value)} />
+      <label class="busca">
+        <Ic.buscar size={16} />
+        <input type="search" placeholder="Buscar por nome ou tag" value={busca} onInput={(e) => setBusca((e.target as HTMLInputElement).value)} />
+      </label>
       <div class="chips">
         <button class={`chip ${filtro === 'todos' ? 'on' : ''}`} onClick={() => setFiltro('todos')}>
           Todas
         </button>
         <button class={`chip ${filtro === 'fav' ? 'on' : ''}`} onClick={() => setFiltro('fav')}>
-          ★ Favoritas
+          <Ic.estrela size={14} fill={filtro === 'fav' ? 'currentColor' : 'none'} />
+          Favoritas
         </button>
         {tags.map((t) => (
           <button class={`chip ${filtro === t ? 'on' : ''}`} onClick={() => setFiltro(t)}>
@@ -68,8 +77,9 @@ export function Biblioteca() {
       {lista === null && <p class="dica">Carregando…</p>}
       {lista?.length === 0 && (
         <div class="vazio">
-          <p>Nenhuma ideia salva ainda.</p>
-          <p class="dica">Grave algo e toque em 💾 Salvar.</p>
+          <Ic.biblioteca size={28} />
+          <p>Nenhuma ideia salva ainda</p>
+          <p class="dica">Grave no Estúdio e toque em Salvar. As ideias ficam guardadas só neste aparelho.</p>
         </div>
       )}
       <ul class="ideias">
@@ -90,22 +100,29 @@ export function Biblioteca() {
                 </span>
               </button>
               <button class={`estrela ${p.favorito ? 'on' : ''}`} aria-label={p.favorito ? 'Desfavoritar' : 'Favoritar'} onClick={() => favoritar(p)}>
-                {p.favorito ? '★' : '☆'}
+                <Ic.estrela fill={p.favorito ? 'currentColor' : 'none'} />
               </button>
               <button class="mais" aria-label="Mais ações" onClick={() => setMenu(menu === p.id ? null : p.id)}>
-                ⋯
+                <Ic.mais />
               </button>
               {menu === p.id && (
                 <div class="ideia-menu">
-                  <button onClick={() => renomear(p)}>✎ Renomear</button>
-                  <button onClick={() => regerar(p.id)}>🎛 Regerar (outro instrumento/groove)</button>
+                  <button onClick={() => renomear(p)}>
+                    <Ic.editar />
+                    Renomear
+                  </button>
+                  <button onClick={() => regerar(p.id)}>
+                    <Ic.repetir />
+                    Regerar com outro instrumento ou groove
+                  </button>
                   <button
                     class="perigo"
                     onClick={async () => {
                       if (await apagar(p.id, p.nome)) recarregar();
                     }}
                   >
-                    🗑 Apagar
+                    <Ic.lixo />
+                    Apagar
                   </button>
                 </div>
               )}
