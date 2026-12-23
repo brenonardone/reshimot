@@ -4,6 +4,7 @@ import { codificarWav, decodificarWav } from '../audio/wav';
 import { reamostrar } from '../audio/dsp';
 import { guardarAudio, lerAudio } from './audios';
 import type { Projeto } from './model';
+import { notificarAlteracao } from '../sync/alteracoes';
 
 interface AudioSalvo {
   id: string;
@@ -21,6 +22,11 @@ class BancoSolfejo extends Dexie {
 }
 
 export const db = new BancoSolfejo();
+
+// toda mudança na biblioteca avisa a sincronização (ela ignora o que ela mesma grava)
+db.projetos.hook('creating', () => void queueMicrotask(notificarAlteracao));
+db.projetos.hook('updating', () => void queueMicrotask(notificarAlteracao));
+db.projetos.hook('deleting', () => void queueMicrotask(notificarAlteracao));
 
 const SR_ARQUIVO = 22050;
 

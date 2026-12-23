@@ -242,3 +242,34 @@ Crie `src/profiles/<nome>.json` com os campos de `Profile` (`src/midi/types.ts`)
   funcionar offline.
 - Ícones: `src/ui/Icone.tsx` (Lucide, traço fino). Não use emoji na interface.
 - Layout: barra inferior no celular; barra lateral a partir de 960 px.
+
+## Sincronização com o GitHub (opcional)
+Guarda as ideias num arquivo `dados.json` de um repositório seu, para nada se perder ao limpar o
+navegador ou trocar de aparelho.
+
+1. Crie um token *fine-grained* em github.com › Settings › Developer settings › Personal access tokens ›
+   Fine-grained tokens: acesso **só ao repositório escolhido** e permissão **Contents: Read and write**.
+2. No app, Ajustes › Sincronização: repositório (`usuario/repositorio`; vem preenchido quando o app roda em
+   `usuario.github.io/repositorio`), branch (padrão `dados`) e o token. Toque em **Conectar**.
+
+Como funciona:
+- Os dados vão para `dados.json` na branch escolhida (criada a partir da padrão, se não existir). O app
+  **recusa a branch padrão**, a que publica o site. Os áudios originais vão uma única vez para
+  `audios/<id>.wav` na mesma branch.
+- O arquivo tem o mesmo formato do **Baixar backup** (Ajustes) mais o campo `atualizadoEm`. Vão as ideias
+  e as preferências pessoais (metrônomo, sons da bateria, técnicas ensinadas…); ficam no aparelho a
+  latência, o detector e o teste de precisão, que dependem do aparelho.
+- Envio automático ~4 s depois de cada alteração; busca ao abrir o app, ao voltar para ele e quando a
+  internet volta. Sem internet, a alteração fica pendente e vai depois.
+- Ao conectar: aparelho vazio recupera tudo do GitHub; GitHub vazio recebe os dados do aparelho; se os
+  dois tiverem dados diferentes, o app pergunta qual manter.
+- Se os dois lados mudaram, vence a alteração mais recente. A versão que perde **nunca é apagada**: vai
+  para Ajustes › Sincronização › Cópias de segurança (as últimas 8), com botão Restaurar.
+- Um `dados.json` inválido no GitHub não sobrescreve nada; o erro aparece no Estúdio.
+- O token fica só neste aparelho (chave própria do armazenamento local). Não entra no backup, nas cópias
+  nem no arquivo do GitHub. O service worker não intercepta chamadas a `api.github.com`.
+
+> **Atenção:** se o repositório for **público**, qualquer pessoa pode ver suas ideias em github.com. O app
+> avisa quando isso acontece. Prefira um repositório privado só para os dados.
+
+Teste da sincronização (API do GitHub simulada): `node tests/e2e/sync.cjs` com o `vite preview` rodando.

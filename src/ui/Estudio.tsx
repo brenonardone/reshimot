@@ -20,6 +20,7 @@ import { ConviteTeste } from './Precisao';
 import { Recorte } from './Recorte';
 import { Ic } from './Icone';
 import { Transporte } from './Transporte';
+import { FaixaSync } from './Sincronizacao';
 import { useRef, useState } from 'preact/hooks';
 
 type Aba = 'groove' | 'grade' | 'dinamica';
@@ -215,6 +216,7 @@ export function Estudio() {
         )}
       </header>
       {temCamadas && <TagsProjeto />}
+      <FaixaSync />
       <ConviteTeste />
       <BannerDeteccao />
       {temCamadas && (

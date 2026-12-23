@@ -48,6 +48,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,json,bin,wasm,woff2}'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
+        // nova versão do cache; chamadas a api.github.com nunca passam pelo service worker
+        cacheId: 'reshimot-v2',
+        cleanupOutdatedCaches: true,
       },
     }),
   ],

@@ -1,4 +1,6 @@
 import { createStore } from 'zustand/vanilla';
+import { notificarAlteracao } from '../sync/alteracoes';
+import { CHAVES_AJUSTES_SINCRONIZADAS } from '../sync/backup';
 import { useEffect, useState } from 'preact/hooks';
 import { novoProjeto, type Ajustes, type Camada, type Projeto } from './model';
 import type { ScaleId } from '../midi/types';
@@ -109,6 +111,7 @@ export const get = () => store.getState();
 export const set = (p: Partial<Estado>) => store.setState(p);
 
 export function setAjustes(p: Partial<Ajustes>) {
+  if (Object.keys(p).some((k) => (CHAVES_AJUSTES_SINCRONIZADAS as readonly string[]).includes(k))) notificarAlteracao();
   const ajustes = { ...get().ajustes, ...p };
   store.setState({ ajustes });
   if (p.tecnicasVoz) {

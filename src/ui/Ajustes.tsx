@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { set, setAjustes, useEstado } from '../store/store';
 import type { Detector } from '../audio/detect';
 import { Ic } from './Icone';
+import { PainelSincronizacao } from './Sincronizacao';
 
 const DETECTORES: [Detector, string, string][] = [
   ['auto', 'Automático', 'IA (basic-pitch); se falhar, usa o rápido'],
@@ -84,10 +85,11 @@ export function Ajustes() {
           </button>
         </div>
       </section>
+      <PainelSincronizacao />
       <section class="painel">
         <h2>Sobre</h2>
         <p class="dica">
-          Tudo fica só neste aparelho (IndexedDB), sem servidor. {uso}
+          Tudo fica neste aparelho (IndexedDB), sem servidor; com a sincronização ligada, também no seu repositório do GitHub. {uso}
           <br />
           Para instalar: no Chrome (Android), menu ⋮ → “Instalar app”; no Safari (iOS), Compartilhar → “Adicionar à Tela de Início”.
         </p>

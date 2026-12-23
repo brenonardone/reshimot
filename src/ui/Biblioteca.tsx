@@ -6,6 +6,7 @@ import { useEstado } from '../store/store';
 import type { Projeto } from '../store/model';
 import { abrir, apagar, novaIdeia, regerar, TAGS_PADRAO } from './projeto-acoes';
 import { Ic } from './Icone';
+import { useSync } from '../sync/sync';
 
 function data(ms: number) {
   return new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -19,10 +20,11 @@ export function Biblioteca() {
   const atualId = useEstado((e) => e.projeto.id);
   const salvoEm = useEstado((e) => (e.salvo ? e.projeto.atualizadoEm : 0));
 
+  const versaoDados = useSync((e) => e.versaoDados);
   const recarregar = () => listarProjetos().then(setLista);
   useEffect(() => {
     recarregar();
-  }, [salvoEm]);
+  }, [salvoEm, versaoDados]);
 
   const tags = useMemo(() => [...new Set([...TAGS_PADRAO, ...(lista ?? []).flatMap((p) => p.tags)])], [lista]);
   const visiveis = (lista ?? []).filter((p) => {

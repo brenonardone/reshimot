@@ -52,6 +52,10 @@ import {
   X,
   Zap,
   Lightbulb,
+  RefreshCw,
+  CloudOff,
+  Upload,
+  History,
 } from 'lucide-preact';
 
 type P = { size?: number; class?: string; fill?: string };
@@ -109,4 +113,8 @@ export const Ic = {
   fechar: criar(X),
   raio: criar(Zap),
   luz: criar(Lightbulb),
+  sincronizar: criar(RefreshCw),
+  semNuvem: criar(CloudOff),
+  enviarArquivo: criar(Upload),
+  historico: criar(History),
 };
